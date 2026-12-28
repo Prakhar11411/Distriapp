@@ -384,25 +384,19 @@ tbody tr:hover td { background: #f8fafc; }
         <button type="button" data-arole="moderator">Moderator</button>
       </div>
 
-      <!-- Admin Login -->
+      <!-- Admin Login (Silent Firebase Email/Password: admin -> admin@distributor.app) -->
       <form id="form-web-admin-login" class="auth-form">
-        <button type="button" id="btn-web-google-admin" class="btn btn-outline btn-block" style="padding:11px;gap:10px;">
-          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.83z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/>
-            <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.29v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4-3.1z"/>
-            <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.86 8.87 4.75 12 4.75z"/>
-          </svg>
-          <span>Sign in with Google (Firebase Admin)</span>
-        </button>
-        <div style="text-align:center;font-size:11px;color:#64748b;">— or local PIN fallback —</div>
         <div class="field">
-          <label for="web-admin-pin">Super Admin PIN</label>
-          <input id="web-admin-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" required />
+          <label for="web-admin-id">Admin ID</label>
+          <input id="web-admin-id" type="text" autocapitalize="none" value="admin" placeholder="admin" required />
         </div>
-        <p id="web-admin-hint" class="hint-text">Default Admin PIN is <strong>9999</strong> (change inside Settings after login).</p>
+        <div class="field">
+          <label for="web-admin-pin">Admin Password / PIN</label>
+          <input id="web-admin-pin" type="password" autocomplete="current-password" placeholder="••••••" required />
+        </div>
+        <p id="web-admin-hint" class="hint-text">Verified by Firebase Auth (<code>admin@distributor.app</code>) when enabled. Local fallback PIN: <strong>9999</strong>.</p>
         <p id="web-admin-error" class="error-text" hidden></p>
-        <button type="submit" class="btn btn-primary btn-block">Sign In with PIN →</button>
+        <button type="submit" class="btn btn-primary btn-block">Sign In as Admin →</button>
       </form>
 
       <!-- Moderator Login -->
@@ -438,6 +432,7 @@ tbody tr:hover td { background: #f8fafc; }
 
       <nav class="side-nav" id="side-nav">
         <button type="button" data-page="dashboard" class="active">Dashboard</button>
+        <button type="button" data-page="inquiries" id="nav-inquiries">Inquiries <span id="inq-badge" class="badge trial" style="margin-left:4px;" hidden>0</span></button>
         <button type="button" data-page="distributors">Distributors</button>
         <button type="button" data-page="broadcast">Broadcast &amp; Config</button>
         <button type="button" data-page="moderators" id="nav-moderators">Moderators</button>
@@ -477,6 +472,7 @@ tbody tr:hover td { background: #f8fafc; }
       </div>
       <div class="modal-body">
         <input type="hidden" id="m-dist-id" />
+        <input type="hidden" id="m-dist-inq-id" />
         <div class="grid-2">
           <div class="field">
             <label for="m-dist-name">Business Name *</label>
@@ -493,13 +489,19 @@ tbody tr:hover td { background: #f8fafc; }
             <input id="m-dist-owner" type="text" placeholder="e.g., Rajesh Gupta" />
           </div>
           <div class="field">
-            <label for="m-dist-phone">Owner Phone</label>
+            <label for="m-dist-phone">Owner Phone / WhatsApp</label>
             <input id="m-dist-phone" type="tel" placeholder="98XXXXXXXX" />
           </div>
         </div>
-        <div class="field">
-          <label for="m-dist-email">Owner Email (for Firebase Google Login)</label>
-          <input id="m-dist-email" type="email" placeholder="owner@example.com" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="m-dist-login-id">Distributor Login ID *</label>
+            <input id="m-dist-login-id" type="text" required autocapitalize="none" placeholder="e.g., sharma01" />
+          </div>
+          <div class="field">
+            <label for="m-dist-password">Password (min 6 chars) *</label>
+            <input id="m-dist-password" type="text" minlength="6" required placeholder="e.g., Sh@rm428" />
+          </div>
         </div>
         <div class="grid-3">
           <div class="field">
@@ -736,6 +738,8 @@ function createDefaultPlatform() {
         ownerName: 'Owner',
         ownerPhone: '',
         ownerEmail: '',
+        loginId: 'admin',
+        password: '1234',
         invitePrefix: 'DST',
         plan: 'pro', // 'trial' | 'basic' | 'pro'
         status: 'active', // 'active' | 'trial' | 'suspended'
@@ -747,6 +751,7 @@ function createDefaultPlatform() {
       },
     ],
     workers: [],
+    inquiries: [], // Distributor pricing/access queries: { id, refCode, name, business, phone, city, message, status, createdAt }
     moderators: [], // Web console moderators: { id, name, email, code, status, permissions, createdAt }
     platformLogs: [], // Web admin/moderator actions (newest first, capped at 300)
     lockedShifts: {}, // key: `${distId}|${date}|${shift}` -> { locked: true, by, at }
@@ -756,8 +761,6 @@ function createDefaultPlatform() {
       role: 'owner', // 'owner' | 'worker'
       distributorId: DEFAULT_DISTRIBUTOR_ID,
       workerId: null,
-      gmail: '',
-      gmailName: '',
       onboarded: false,
     },
   };
@@ -794,6 +797,7 @@ function loadPlatform() {
           status: w.status === 'paused' ? 'paused' : 'active',
           permissions: normalizePermissions(w.permissions, w.preset || 'billing'),
         })) : [],
+        inquiries: Array.isArray(p.inquiries) ? p.inquiries : [],
         moderators: Array.isArray(p.moderators) ? p.moderators : [],
         platformLogs: Array.isArray(p.platformLogs) ? p.platformLogs.slice(0, 300) : [],
         lockedShifts: p.lockedShifts && typeof p.lockedShifts === 'object' ? p.lockedShifts : {},
@@ -803,9 +807,7 @@ function loadPlatform() {
           role: ['owner', 'worker'].includes(p.activeSession?.role) ? p.activeSession.role : 'owner',
           distributorId: activeDistId,
           workerId: p.activeSession?.workerId || null,
-          gmail: typeof p.activeSession?.gmail === 'string' ? p.activeSession.gmail : '',
-          gmailName: typeof p.activeSession?.gmailName === 'string' ? p.activeSession.gmailName : '',
-          onboarded: Boolean(p.activeSession?.onboarded && p.activeSession?.gmail),
+          onboarded: Boolean(p.activeSession?.onboarded),
         },
       };
     }
@@ -848,8 +850,10 @@ function daysUntilISO(isoDate) {
 
 
 // ===== Bundled Module 2: firebase-config.js =====
-// Firebase Spark (No-Cost) Live Cloud Sync & Google Sign-In Adapter
-// Uses official Firebase JS SDK v11 modular ES modules via CDN (zero build step, zero billing).
+// Firebase Spark (No-Cost) Live Cloud Sync + Silent Firebase Auth Adapter
+// - Distributor & Admin: Silent Email/Password Auth (<loginId>@distributor.app) — zero Gmail/popup!
+// - Personnel (Worker): Silent Anonymous Auth + exact unique worker code verification.
+// - Admin provisioning: Uses a secondary Firebase app instance so creating a Distributor never logs Admin out.
 
 const FIREBASE_CONFIG = {
   enabled: true,
@@ -862,6 +866,7 @@ const FIREBASE_CONFIG = {
   measurementId: 'G-5EZS9Q5SCT',
 };
 
+const SYNTHETIC_DOMAIN = 'distributor.app';
 const SDK_BASE = 'https://www.gstatic.com/firebasejs/11.0.2';
 
 let fbApp = null;
@@ -871,24 +876,26 @@ let sdk = null;
 let initPromise = null;
 let activeUnsubs = [];
 
+function loginIdToEmail(loginId) {
+  const clean = String(loginId || '').trim().toLowerCase();
+  if (!clean) return '';
+  return clean.includes('@') ? clean : `${clean.replace(/[^a-z0-9._-]/g, '')}@${SYNTHETIC_DOMAIN}`;
+}
+
 function isCloudEnabled() {
-  return Boolean(
-    FIREBASE_CONFIG.enabled &&
-    FIREBASE_CONFIG.apiKey &&
-    FIREBASE_CONFIG.projectId
-  );
+  return Boolean(FIREBASE_CONFIG.enabled && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 }
 
 function getCloudStatusLabel() {
   if (!isCloudEnabled()) return 'Local Mode (Firebase Ready)';
-  return fbDb ? 'Firebase Live (Spark Free)' : 'Firebase Configured';
+  return fbDb ? 'Firebase Secured (Spark Free)' : 'Firebase Configured';
 }
 
 function isFirebaseReady() {
   return Boolean(fbAuth && fbDb && sdk);
 }
 
-function getCurrentFirebaseUser() {
+function getCurrentAuthUser() {
   return fbAuth?.currentUser || null;
 }
 
@@ -903,7 +910,7 @@ async function initFirebase() {
         import(`${SDK_BASE}/firebase-auth.js`),
         import(`${SDK_BASE}/firebase-firestore.js`),
       ]);
-      sdk = { ...appMod, ...authMod, ...fsMod };
+      sdk = { ...appMod, ...fsMod, ...authMod };
       fbApp = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
       fbAuth = authMod.getAuth(fbApp);
       try {
@@ -917,7 +924,7 @@ async function initFirebase() {
       }
       return { connected: true, mode: 'firebase', auth: fbAuth, db: fbDb };
     } catch (err) {
-      console.warn('Firebase SDK load failed (continuing in local offline mode):', err);
+      console.warn('Firebase SDK load failed (continuing offline):', err);
       initPromise = null;
       return { connected: false, mode: 'offline-fallback', error: err?.message || String(err) };
     }
@@ -925,68 +932,68 @@ async function initFirebase() {
   return initPromise;
 }
 
-function onAuthChanged(cb) {
-  if (!fbAuth || !sdk) return () => {};
-  return sdk.onAuthStateChanged(fbAuth, cb);
-}
-
-async function signInWithGoogle() {
-  const res = await initFirebase();
-  if (!res.connected) {
-    throw new Error('Could not reach Firebase. Check internet connection or use offline mode.');
-  }
-
-  // Native Android APK flow (bypasses blocked WebView OAuth popup!)
-  const isCapacitorNative = Boolean(window.Capacitor?.isNativePlatform?.());
-  const nativeActions = window.Capacitor?.Plugins?.NativeActions;
-  if (isCapacitorNative && nativeActions?.googleSignIn) {
-    let gRes;
-    try {
-      gRes = await nativeActions.googleSignIn();
-    } catch (e) {
-      if (String(e?.message || e).toLowerCase().includes('cancelled')) {
-        const cancelErr = new Error('Sign-in cancelled.');
-        cancelErr.code = 'auth/popup-closed-by-user';
-        throw cancelErr;
-      }
-      throw e;
-    }
-    if (!gRes?.idToken) {
-      throw new Error('Google Sign-In did not return an ID token.');
-    }
-    const credential = sdk.GoogleAuthProvider.credential(gRes.idToken);
-    const cred = await sdk.signInWithCredential(fbAuth, credential);
-    return {
-      uid: cred.user.uid,
-      email: (cred.user.email || gRes.email || '').toLowerCase(),
-      name: cred.user.displayName || gRes.name || (cred.user.email || '').split('@')[0],
-      photoURL: cred.user.photoURL || gRes.photoURL || '',
-    };
-  }
-
-  // Web browser flow (localhost / hosted web)
-  const provider = new sdk.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  const cred = await sdk.signInWithPopup(fbAuth, provider);
-  return {
-    uid: cred.user.uid,
-    email: (cred.user.email || '').toLowerCase(),
-    name: cred.user.displayName || (cred.user.email || '').split('@')[0],
-    photoURL: cred.user.photoURL || '',
-  };
-}
-
 async function signOutFirebase() {
-  try {
-    const nativeActions = window.Capacitor?.Plugins?.NativeActions;
-    if (window.Capacitor?.isNativePlatform?.() && nativeActions?.googleSignOut) {
-      await nativeActions.googleSignOut();
-    }
-  } catch (_e) {}
+  clearCloudListeners();
   if (fbAuth && sdk) {
     try { await sdk.signOut(fbAuth); } catch (_e) {}
   }
-  clearCloudListeners();
+}
+
+// ==================== SILENT EMAIL/PASSWORD AUTH (Distributor & Admin) ====================
+async function signInWithIdPassword(loginId, password) {
+  const res = await initFirebase();
+  if (!res.connected) {
+    const err = new Error('Firebase unavailable');
+    err.code = 'offline';
+    throw err;
+  }
+  const email = loginIdToEmail(loginId);
+  const cred = await sdk.signInWithEmailAndPassword(fbAuth, email, String(password));
+  return {
+    uid: cred.user.uid,
+    email: cred.user.email || email,
+  };
+}
+
+// Creates a new Distributor auth user on a SECONDARY app instance so Admin stays signed in!
+async function provisionDistributorAuth(loginId, password) {
+  const res = await initFirebase();
+  if (!res.connected) throw new Error('Firebase unavailable');
+  const email = loginIdToEmail(loginId);
+  if (String(password).length < 6) {
+    throw new Error('Password must be at least 6 characters for Firebase Auth.');
+  }
+  const secondaryApp = sdk.getApps().find((a) => a.name === 'adminProvisioner')
+    || sdk.initializeApp(FIREBASE_CONFIG, 'adminProvisioner');
+  const secondaryAuth = sdk.getAuth(secondaryApp);
+  try {
+    const cred = await sdk.createUserWithEmailAndPassword(secondaryAuth, email, String(password));
+    const uid = cred.user.uid;
+    await sdk.signOut(secondaryAuth);
+    return { uid, email, created: true };
+  } catch (err) {
+    if (err?.code === 'auth/email-already-in-use') {
+      // If admin entered the matching existing password, retrieve UID cleanly
+      try {
+        const cred = await sdk.signInWithEmailAndPassword(secondaryAuth, email, String(password));
+        const uid = cred.user.uid;
+        await sdk.signOut(secondaryAuth);
+        return { uid, email, created: false };
+      } catch (_e) {
+        return { uid: '', email, alreadyExists: true };
+      }
+    }
+    throw err;
+  }
+}
+
+// ==================== SILENT ANONYMOUS AUTH (Personnel / Workers) ====================
+async function ensureAnonymousAuth() {
+  const res = await initFirebase();
+  if (!res.connected) return null;
+  if (fbAuth.currentUser) return fbAuth.currentUser;
+  const cred = await sdk.signInAnonymously(fbAuth);
+  return cred.user;
 }
 
 function clearCloudListeners() {
@@ -1001,13 +1008,7 @@ function trackUnsub(fn) {
   return fn;
 }
 
-// ==================== GLOBAL APP CONFIG (Broadcast / Min Ver / Support) ====================
-async function fetchAppConfig() {
-  if (!isFirebaseReady()) return null;
-  const snap = await sdk.getDoc(sdk.doc(fbDb, 'appConfig', 'global'));
-  return snap.exists() ? snap.data() : null;
-}
-
+// ==================== GLOBAL APP CONFIG ====================
 async function saveAppConfig(cfg) {
   if (!isFirebaseReady()) return false;
   await sdk.setDoc(sdk.doc(fbDb, 'appConfig', 'global'), {
@@ -1024,25 +1025,118 @@ function subscribeAppConfig(onData, onError) {
   }, onError));
 }
 
-// ==================== DISTRIBUTORS (Multi-Tenant Metadata) ====================
-async function findDistributorByOwner(uid, email) {
-  if (!isFirebaseReady()) return null;
-  const col = sdk.collection(fbDb, 'distributors');
-  const q1 = sdk.query(col, sdk.where('ownerUid', '==', uid));
-  const s1 = await sdk.getDocs(q1);
-  if (!s1.empty) return { id: s1.docs[0].id, ...s1.docs[0].data() };
-  if (email) {
-    const q2 = sdk.query(col, sdk.where('ownerEmail', '==', email.toLowerCase()));
-    const s2 = await sdk.getDocs(q2);
-    if (!s2.empty) return { id: s2.docs[0].id, ...s2.docs[0].data() };
-  }
-  return null;
+// ==================== DISTRIBUTOR INQUIRIES (Write-only for public, Read for Admin) ====================
+async function submitInquiryDoc(inq) {
+  if (!isFirebaseReady() || !inq?.id) return false;
+  await sdk.setDoc(sdk.doc(fbDb, 'inquiries', inq.id), inq);
+  return true;
 }
 
-async function fetchAllDistributors() {
-  if (!isFirebaseReady()) return [];
-  const snap = await sdk.getDocs(sdk.collection(fbDb, 'distributors'));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+async function updateInquiryDoc(inqId, patch) {
+  if (!isFirebaseReady() || !inqId) return false;
+  await sdk.setDoc(sdk.doc(fbDb, 'inquiries', inqId), {
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  }, { merge: true });
+  return true;
+}
+
+async function deleteInquiryDoc(inqId) {
+  if (!isFirebaseReady() || !inqId) return false;
+  await sdk.deleteDoc(sdk.doc(fbDb, 'inquiries', inqId));
+  return true;
+}
+
+function subscribeInquiries(onList, onError) {
+  if (!isFirebaseReady()) return () => {};
+  const q = sdk.query(sdk.collection(fbDb, 'inquiries'), sdk.orderBy('createdAt', 'desc'));
+  return trackUnsub(sdk.onSnapshot(q, (snap) => {
+    onList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, onError));
+}
+
+// ==================== DISTRIBUTOR LOOKUP & METADATA ====================
+async function findDistributorByOwnerUid(uid) {
+  if (!isFirebaseReady() || !uid) return null;
+  const q = sdk.query(sdk.collection(fbDb, 'distributors'), sdk.where('ownerUid', '==', uid));
+  const snap = await sdk.getDocs(q);
+  if (snap.empty) return null;
+  return { id: snap.docs[0].id, ...snap.docs[0].data() };
+}
+
+async function lookupDistributorLogin(loginId) {
+  if (!isFirebaseReady()) return null;
+  const key = String(loginId || '').trim().toLowerCase();
+  if (!key) return null;
+  const snap = await sdk.getDoc(sdk.doc(fbDb, 'distributorLogins', key));
+  return snap.exists() ? snap.data() : null;
+}
+
+async function saveDistributorDoc(dist, oldLoginId = '') {
+  if (!isFirebaseReady() || !dist?.id) return false;
+  const { storageKey, password, ...safeMeta } = dist; // NEVER store plaintext password in Firestore!
+  const cleanLoginId = String(safeMeta.loginId || '').trim().toLowerCase();
+  await sdk.setDoc(sdk.doc(fbDb, 'distributors', dist.id), {
+    ...safeMeta,
+    loginId: cleanLoginId,
+    updatedAt: new Date().toISOString(),
+  }, { merge: true });
+
+  if (oldLoginId && oldLoginId.toLowerCase() !== cleanLoginId) {
+    try { await sdk.deleteDoc(sdk.doc(fbDb, 'distributorLogins', oldLoginId.toLowerCase())); } catch (_e) {}
+  }
+  if (cleanLoginId) {
+    await sdk.setDoc(sdk.doc(fbDb, 'distributorLogins', cleanLoginId), {
+      distId: dist.id,
+      name: dist.name,
+      loginId: cleanLoginId,
+      ownerUid: dist.ownerUid || '',
+      status: dist.status || 'active',
+      plan: dist.plan || 'trial',
+      maxWorkers: dist.maxWorkers || 5,
+      expiryDate: dist.expiryDate || '',
+      invitePrefix: dist.invitePrefix || 'DST',
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  return true;
+}
+
+async function registerOwnerMember(distId, uid, name) {
+  if (!isFirebaseReady() || !distId || !uid) return false;
+  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'members', uid), {
+    uid,
+    role: 'owner',
+    name: name || 'Owner',
+    status: 'active',
+    updatedAt: new Date().toISOString(),
+  }, { merge: true });
+  return true;
+}
+
+async function registerWorkerMember(distId, uid, joinCode, workerInfo) {
+  if (!isFirebaseReady() || !distId || !uid) return false;
+  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'members', uid), {
+    uid,
+    role: 'worker',
+    joinCode: String(joinCode || '').toUpperCase(),
+    workerId: workerInfo.workerId,
+    name: workerInfo.name || 'Worker',
+    shift: workerInfo.shift || 'BOTH',
+    status: 'active',
+    permissions: workerInfo.permissions || {},
+    linkedAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+async function deleteDistributorDoc(distId, loginId = '') {
+  if (!isFirebaseReady() || !distId) return false;
+  await sdk.deleteDoc(sdk.doc(fbDb, 'distributors', distId));
+  if (loginId) {
+    try { await sdk.deleteDoc(sdk.doc(fbDb, 'distributorLogins', String(loginId).toLowerCase())); } catch (_e) {}
+  }
+  return true;
 }
 
 function subscribeAllDistributors(onList, onError) {
@@ -1052,23 +1146,6 @@ function subscribeAllDistributors(onList, onError) {
   }, onError));
 }
 
-async function saveDistributorDoc(dist) {
-  if (!isFirebaseReady() || !dist?.id) return false;
-  const { storageKey, ...clean } = dist;
-  await sdk.setDoc(sdk.doc(fbDb, 'distributors', dist.id), {
-    ...clean,
-    ownerEmail: (clean.ownerEmail || '').toLowerCase(),
-    updatedAt: new Date().toISOString(),
-  }, { merge: true });
-  return true;
-}
-
-async function deleteDistributorDoc(distId) {
-  if (!isFirebaseReady() || !distId) return false;
-  await sdk.deleteDoc(sdk.doc(fbDb, 'distributors', distId));
-  return true;
-}
-
 function subscribeDistributorDoc(distId, onData, onError) {
   if (!isFirebaseReady() || !distId) return () => {};
   return trackUnsub(sdk.onSnapshot(sdk.doc(fbDb, 'distributors', distId), (snap) => {
@@ -1076,13 +1153,13 @@ function subscribeDistributorDoc(distId, onData, onError) {
   }, onError));
 }
 
-// ==================== WORKSPACE DATA (Products, Stores, Orders, Purchases, Prices) ====================
+// ==================== WORKSPACE DATA ====================
 async function saveWorkspaceSnapshot(distId, wsState) {
   if (!isFirebaseReady() || !distId || !wsState) return false;
   await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'data', 'workspace'), {
     ...wsState,
     cloudUpdatedAt: new Date().toISOString(),
-    cloudUpdatedBy: fbAuth?.currentUser?.uid || 'local',
+    cloudUpdatedBy: fbAuth?.currentUser?.uid || '',
   });
   return true;
 }
@@ -1106,7 +1183,6 @@ async function saveWorkerWithCode(distId, worker, oldCode = '') {
   const cleanCode = String(worker.code || '').trim().toUpperCase();
   const payload = { ...worker, distId, code: cleanCode, updatedAt: new Date().toISOString() };
   await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'workers', worker.id), payload, { merge: true });
-  // Remove old code lookup if regenerated
   if (oldCode && oldCode.toUpperCase() !== cleanCode) {
     try { await sdk.deleteDoc(sdk.doc(fbDb, 'workerCodes', oldCode.toUpperCase())); } catch (_e) {}
   }
@@ -1147,41 +1223,10 @@ async function lookupWorkerCode(code) {
   return snap.exists() ? snap.data() : null;
 }
 
-async function registerWorkerMember(distId, uid, joinCode, workerInfo, email) {
-  if (!isFirebaseReady()) return false;
-  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'members', uid), {
-    uid,
-    role: 'worker',
-    joinCode: String(joinCode || '').toUpperCase(),
-    workerId: workerInfo.workerId,
-    name: workerInfo.name || 'Worker',
-    email: (email || '').toLowerCase(),
-    shift: workerInfo.shift || 'BOTH',
-    status: 'active',
-    permissions: workerInfo.permissions || {},
-    linkedAt: new Date().toISOString(),
-  });
-  return true;
-}
-
-async function registerOwnerMember(distId, uid, email, name) {
-  if (!isFirebaseReady()) return false;
-  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'members', uid), {
-    uid,
-    role: 'owner',
-    email: (email || '').toLowerCase(),
-    name: name || 'Owner',
-    status: 'active',
-    updatedAt: new Date().toISOString(),
-  }, { merge: true });
-  return true;
-}
-
 // ==================== DAY LOCK, PAYMENTS, AUDIT ====================
 async function saveShiftLock(distId, date, shift, lockObj) {
   if (!isFirebaseReady() || !distId) return false;
-  const key = `${date}_${shift}`;
-  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'lockedShifts', key), {
+  await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'lockedShifts', `${date}_${shift}`), {
     ...lockObj,
     date,
     shift,
@@ -1205,7 +1250,7 @@ async function pushPaymentEvent(distId, evt) {
   if (!isFirebaseReady() || !distId || !evt?.id) return false;
   await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'paymentLogs', evt.id), {
     ...evt,
-    byUid: fbAuth?.currentUser?.uid || 'local',
+    byUid: fbAuth?.currentUser?.uid || '',
   });
   return true;
 }
@@ -1214,7 +1259,7 @@ async function pushAuditLog(distId, entry) {
   if (!isFirebaseReady() || !distId || !entry?.id) return false;
   await sdk.setDoc(sdk.doc(fbDb, 'distributors', distId, 'auditLogs', entry.id), {
     ...entry,
-    byUid: fbAuth?.currentUser?.uid || 'local',
+    byUid: fbAuth?.currentUser?.uid || '',
   });
   return true;
 }
@@ -1267,13 +1312,12 @@ function subscribePlatformLogs(onList, onError) {
   }, onError));
 }
 
-// Backwards-compatible wrapper used by existing calls in app.js
 const CloudAdapter = {
   init: initFirebase,
   pushAuditLog,
   pushPaymentEvent,
   syncWorkspaceSnapshot: saveWorkspaceSnapshot,
-  async deleteAccountAndData(uid, distId) {
+  async deleteAccountAndData(_uid, distId) {
     if (!isFirebaseReady()) return { deleted: true, localOnly: true };
     if (distId) {
       try { await sdk.deleteDoc(sdk.doc(fbDb, 'distributors', distId, 'data', 'workspace')); } catch (_e) {}
@@ -1374,7 +1418,13 @@ function startAdminCloudSync() {
       savePlatform(platform);
       if (authSession.loggedIn) renderShell();
     }
-  }, (e) => console.warn('Admin distributors sync error (publish firestore.rules with your Admin Gmail):', e?.message));
+  }, (e) => console.warn('Admin distributors sync error:', e?.message));
+
+  subscribeInquiries((list) => {
+    platform.inquiries = list;
+    savePlatform(platform);
+    if (authSession.loggedIn) renderShell();
+  }, (e) => console.warn('Admin inquiries sync error:', e?.message));
 
   subscribeModerators((list) => {
     platform.moderators = list;
@@ -1428,7 +1478,8 @@ function renderShell() {
 
   const meta = {
     dashboard: ['Dashboard', 'Overview of all distributorships & platform health'],
-    distributors: ['Distributors', 'Manage workspaces, plans, limits & suspensions'],
+    inquiries: ['Inquiries / Queries', 'New distributor pricing & login ID requests'],
+    distributors: ['Distributors', 'Manage workspaces, IDs, passwords, plans & limits'],
     broadcast: ['Broadcast & Config', 'Push live notices to mobile apps & manage settings'],
     moderators: ['Moderators', 'Create & manage web console support moderators'],
     logs: ['Activity Log', 'Immutable history of Admin & Moderator actions'],
@@ -1437,13 +1488,55 @@ function renderShell() {
   $('topbar-title').textContent = meta[activePage][0];
   $('topbar-sub').textContent = meta[activePage][1];
 
+  const pendingInqCount = (platform.inquiries || []).filter((i) => i.status === 'pending').length;
+  const inqBadge = $('inq-badge');
+  if (inqBadge) {
+    inqBadge.textContent = String(pendingInqCount);
+    inqBadge.hidden = pendingInqCount === 0;
+  }
+
   const body = $('console-body');
   if (activePage === 'dashboard') renderDashboard(body);
+  else if (activePage === 'inquiries') renderInquiries(body);
   else if (activePage === 'distributors') renderDistributors(body);
   else if (activePage === 'broadcast') renderBroadcast(body);
   else if (activePage === 'moderators') renderModerators(body);
   else if (activePage === 'logs') renderLogs(body);
   else if (activePage === 'privacy') renderPrivacy(body);
+}
+
+function renderInquiries(body) {
+  const list = platform.inquiries || [];
+  if (!list.length) {
+    body.innerHTML = `<div class="card"><div class="empty-box">No inquiries received yet. When a new distributor taps <strong>Request Pricing &amp; Access</strong> in the app, their query appears here live.</div></div>`;
+    return;
+  }
+  body.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h3>Pricing &amp; Access Queries (${list.length})</h3></div>
+      ${list.map((q) => {
+        const waPhone = String(q.phone || '').replace(/\D/g, '');
+        const waUrl = waPhone ? `https://wa.me/${waPhone.length === 10 ? '91' + waPhone : waPhone}` : '';
+        return `
+          <div class="log-row" style="flex-wrap:wrap;padding:12px 0;">
+            <div style="flex:1;min-width:220px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(q.business)}</strong>
+                <span class="badge ${q.status === 'approved' ? 'active' : (q.status === 'closed' ? 'suspended' : 'trial')}">${esc(q.status || 'pending')}</span>
+                <span class="code-inline">${esc(q.refCode || 'INQ')}</span>
+              </div>
+              <div class="log-meta" style="margin-top:3px;">${esc(q.name)} • ${esc(q.phone)} • ${esc(q.city)} • ${esc(formatTime(q.createdAt))}</div>
+              ${q.message ? `<div style="margin-top:5px;font-size:12.5px;color:#334155;background:#f8fafc;padding:6px 9px;border-radius:7px;border:1px solid #e2e8f0;">${esc(q.message)}</div>` : ''}
+            </div>
+            <div class="row-actions" style="flex-wrap:wrap;">
+              ${waUrl ? `<a class="btn btn-green btn-sm" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+              ${q.status !== 'approved' ? `<button type="button" class="btn btn-primary btn-sm" data-approve-inq="${esc(q.id)}">Approve &amp; Create ID</button>` : ''}
+              ${q.status === 'pending' ? `<button type="button" class="btn btn-outline btn-sm" data-close-inq="${esc(q.id)}">Close</button>` : ''}
+              ${authSession.role === 'admin' ? `<button type="button" class="btn btn-red btn-sm" data-del-inq="${esc(q.id)}">Delete</button>` : ''}
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
 }
 
 function renderDashboard(body) {
@@ -1457,8 +1550,8 @@ function renderDashboard(body) {
   body.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card"><span>Total Distributors</span><strong>${all.length}</strong></div>
+      <div class="kpi-card amber"><span>Pending Queries</span><strong>${(platform.inquiries || []).filter((i) => i.status === 'pending').length}</strong></div>
       <div class="kpi-card green"><span>Active</span><strong>${active}</strong></div>
-      <div class="kpi-card amber"><span>Trial</span><strong>${trial}</strong></div>
       <div class="kpi-card red"><span>Suspended</span><strong>${suspended}</strong></div>
       <div class="kpi-card"><span>Total Workers</span><strong>${platform.workers.length}</strong></div>
       <div class="kpi-card"><span>Moderators</span><strong>${platform.moderators.length}</strong></div>
@@ -1523,6 +1616,7 @@ function renderDistributors(body) {
       <tr>
         <td><strong>${esc(d.name)}</strong><br><small style="color:#64748b">${esc(d.city || 'No city')}</small></td>
         <td>${esc(d.ownerName || 'Owner')}<br><small style="color:#64748b">${esc(d.ownerPhone || d.ownerEmail || '—')}</small></td>
+        <td><span class="code-inline">${esc(d.loginId || '—')}</span><br><small style="color:#64748b">pw: ${esc(d.password || '—')}</small></td>
         <td><span class="badge plan">${esc(d.plan)}</span></td>
         <td><span class="badge ${esc(d.status)}">${esc(d.status)}</span></td>
         <td>${wc} / ${d.maxWorkers}</td>
@@ -1531,6 +1625,7 @@ function renderDistributors(body) {
         <td>
           <div class="row-actions">
             ${(isAdmin || can('canEditPlans')) ? `<button type="button" class="btn btn-outline btn-sm" data-edit-dist="${esc(d.id)}">Edit</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" data-copy-creds="${esc(d.id)}">Copy ID</button>
             ${can('canApproveSuspend') ? `<button type="button" class="btn ${d.status === 'suspended' ? 'btn-green' : 'btn-red'} btn-sm" data-toggle-dist="${esc(d.id)}">${d.status === 'suspended' ? 'Activate' : 'Suspend'}</button>` : ''}
             ${can('canExtendExpiry') ? `<button type="button" class="btn btn-green btn-sm" data-extend-dist="${esc(d.id)}">+30d</button>` : ''}
           </div>
@@ -1547,7 +1642,7 @@ function renderDistributors(body) {
     </div>
     <div class="card">
       ${filtered.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Status</th><th>Workers</th><th>Code</th><th>Expiry</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Business</th><th>Owner</th><th>Login ID / Pw</th><th>Plan</th><th>Status</th><th>Workers</th><th>Code</th><th>Expiry</th><th>Actions</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>` : '<div class="empty-box">No distributorships match this filter.</div>'}
     </div>`;
@@ -1670,21 +1765,27 @@ function renderPrivacy(body) {
     </div>`;
 }
 
-function openDistModal(distId = null) {
+function openDistModal(distId = null, prefillInq = null) {
   const ex = distId ? platform.distributors.find((d) => d.id === distId) : null;
   const isAdmin = authSession.role === 'admin';
-  $('modal-dist-title').textContent = ex ? 'Edit Distributorship' : 'Add Distributorship';
+  const suggestedId = prefillInq
+    ? (prefillInq.business || prefillInq.name || 'dist').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) + Math.floor(10 + Math.random() * 89)
+    : '';
+  const suggestedPw = prefillInq ? generateShortCode('P', 6).replace('-', '') : '';
+  $('modal-dist-title').textContent = ex ? 'Edit Distributorship' : (prefillInq ? 'Approve Query & Create Account' : 'Add Distributorship');
   $('m-dist-id').value = ex?.id || '';
-  $('m-dist-name').value = ex?.name || '';
-  $('m-dist-city').value = ex?.city || '';
-  $('m-dist-owner').value = ex?.ownerName || '';
-  $('m-dist-phone').value = ex?.ownerPhone || '';
-  $('m-dist-email').value = ex?.ownerEmail || '';
-  $('m-dist-plan').value = ex?.plan || 'trial';
-  $('m-dist-status').value = ex?.status || 'trial';
+  $('m-dist-inq-id').value = prefillInq?.id || '';
+  $('m-dist-name').value = ex?.name || prefillInq?.business || '';
+  $('m-dist-city').value = ex?.city || prefillInq?.city || '';
+  $('m-dist-owner').value = ex?.ownerName || prefillInq?.name || '';
+  $('m-dist-phone').value = ex?.ownerPhone || prefillInq?.phone || '';
+  $('m-dist-login-id').value = ex?.loginId || suggestedId;
+  $('m-dist-password').value = ex?.password || suggestedPw;
+  $('m-dist-plan').value = ex?.plan || 'basic';
+  $('m-dist-status').value = ex?.status || 'active';
   $('m-dist-max').value = ex?.maxWorkers || 5;
   $('m-dist-expiry').value = ex?.expiryDate || futureDateISO(30);
-  $('m-dist-prefix').value = ex?.invitePrefix || 'DST';
+  $('m-dist-prefix').value = ex?.invitePrefix || (prefillInq?.business || 'DST').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'DST';
   $('btn-m-dist-delete').hidden = !isAdmin || !ex || platform.distributors.length <= 1;
   $('modal-dist').showModal();
 }
@@ -1720,49 +1821,57 @@ $('auth-role-tabs').addEventListener('click', (e) => {
   renderAuthScreen();
 });
 
-// Real Google Sign-In for Platform Admin
-$('btn-web-google-admin')?.addEventListener('click', async () => {
+$('form-web-admin-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const adminId = $('web-admin-id').value.trim().toLowerCase() || 'admin';
+  const pw = $('web-admin-pin').value.trim();
   const errEl = $('web-admin-error');
   errEl.hidden = true;
-  try {
-    const user = await signInWithGoogle();
+
+  let fbAuthed = false;
+  if (isCloudEnabled()) {
+    try {
+      const user = await signInWithIdPassword(adminId, pw);
+      fbAuthed = true;
+      authSession = {
+        loggedIn: true,
+        role: 'admin',
+        actorId: user.uid,
+        actorName: `Admin (${adminId})`,
+        perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
+      };
+    } catch (err) {
+      const c = err?.code || '';
+      if (c === 'auth/operation-not-allowed' || c === 'offline') {
+        // Allow local fallback only if Email/Password isn't enabled yet or offline
+      } else if (pw !== platform.superAdmin.pin) {
+        errEl.textContent = 'Invalid Admin ID or Password.';
+        errEl.hidden = false;
+        return;
+      }
+    }
+  }
+
+  if (!fbAuthed) {
+    if (pw !== platform.superAdmin.pin) {
+      errEl.textContent = 'Incorrect Admin Password / PIN.';
+      errEl.hidden = false;
+      return;
+    }
     authSession = {
       loggedIn: true,
       role: 'admin',
-      actorId: user.uid,
-      actorName: user.name || user.email,
-      email: user.email,
+      actorId: 'admin',
+      actorName: 'Platform Admin',
       perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
     };
-    activePage = 'dashboard';
-    startAdminCloudSync();
-    renderShell();
-    toast(`Signed in via Google: ${user.email}`);
-  } catch (err) {
-    errEl.textContent = err?.message || 'Google Sign-In failed.';
-    errEl.hidden = false;
   }
-});
 
-$('form-web-admin-login').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const pin = $('web-admin-pin').value.trim();
-  if (pin !== platform.superAdmin.pin) {
-    $('web-admin-error').textContent = 'Incorrect Super Admin PIN.';
-    $('web-admin-error').hidden = false;
-    return;
-  }
-  authSession = {
-    loggedIn: true,
-    role: 'admin',
-    actorId: 'admin',
-    actorName: 'Platform Admin',
-    perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
-  };
   $('web-admin-pin').value = '';
   activePage = 'dashboard';
+  startAdminCloudSync();
   renderShell();
-  toast('Signed in as Platform Admin');
+  toast(fbAuthed ? 'Signed in (Firebase Verified)' : 'Signed in (Local PIN mode)');
 });
 
 $('form-web-mod-login').addEventListener('submit', (e) => {
@@ -1827,6 +1936,49 @@ $('console-body').addEventListener('click', async (e) => {
 
   const editDist = e.target.closest('[data-edit-dist]');
   if (editDist) { openDistModal(editDist.dataset.editDist); return; }
+
+  const copyCreds = e.target.closest('[data-copy-creds]');
+  if (copyCreds) {
+    const d = platform.distributors.find((x) => x.id === copyCreds.dataset.copyCreds);
+    if (d) {
+      const txt = `Distributor Login\nBusiness: ${d.name}\nLogin ID: ${d.loginId || ''}\nPassword: ${d.password || ''}`;
+      try { await navigator.clipboard.writeText(txt); toast('Login ID & Password copied!'); }
+      catch (_e) { toast(`ID: ${d.loginId} | PW: ${d.password}`); }
+    }
+    return;
+  }
+
+  const appInq = e.target.closest('[data-approve-inq]');
+  if (appInq) {
+    const q = (platform.inquiries || []).find((x) => x.id === appInq.dataset.approveInq);
+    if (q) openDistModal(null, q);
+    return;
+  }
+  const closeInq = e.target.closest('[data-close-inq]');
+  if (closeInq) {
+    const q = (platform.inquiries || []).find((x) => x.id === closeInq.dataset.closeInq);
+    if (q) {
+      q.status = 'closed';
+      savePlatform(platform);
+      updateInquiryDoc(q.id, { status: 'closed' }).catch(() => {});
+      logPlatform('Closed Inquiry', q.business);
+      renderShell();
+      toast('Inquiry closed');
+    }
+    return;
+  }
+  const delInq = e.target.closest('[data-del-inq]');
+  if (delInq) {
+    const q = (platform.inquiries || []).find((x) => x.id === delInq.dataset.delInq);
+    if (q && confirm(`Delete inquiry from "${q.business}"?`)) {
+      platform.inquiries = platform.inquiries.filter((x) => x.id !== q.id);
+      savePlatform(platform);
+      deleteInquiryDoc(q.id).catch(() => {});
+      renderShell();
+      toast('Inquiry deleted');
+    }
+    return;
+  }
 
   const togDist = e.target.closest('[data-toggle-dist]');
   if (togDist) {
@@ -1925,11 +2077,20 @@ $('console-body').addEventListener('click', async (e) => {
 });
 
 // Distributor Modal Submit/Delete
-$('form-modal-dist').addEventListener('submit', (e) => {
+$('form-modal-dist').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = $('m-dist-id').value;
+  const inqId = $('m-dist-inq-id').value;
   const name = $('m-dist-name').value.trim();
-  if (!name) return;
+  const loginId = $('m-dist-login-id').value.trim().toLowerCase();
+  const password = $('m-dist-password').value.trim();
+  if (!name || !loginId || !password) return;
+  if (password.length < 6) {
+    toast('Password must be at least 6 characters.');
+    return;
+  }
+  const dup = platform.distributors.find((d) => d.id !== id && String(d.loginId || '').toLowerCase() === loginId);
+  if (dup) { toast(`Login ID "${loginId}" is already used by ${dup.name}`); return; }
   const prefix = ($('m-dist-prefix').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'DST').slice(0, 3);
   const data = {
     id: id || uid('dist'),
@@ -1937,7 +2098,8 @@ $('form-modal-dist').addEventListener('submit', (e) => {
     city: $('m-dist-city').value.trim(),
     ownerName: $('m-dist-owner').value.trim() || 'Owner',
     ownerPhone: $('m-dist-phone').value.trim(),
-    ownerEmail: $('m-dist-email').value.trim(),
+    loginId,
+    password,
     plan: $('m-dist-plan').value,
     status: $('m-dist-status').value,
     maxWorkers: Math.max(1, parseInt($('m-dist-max').value, 10) || 5),
@@ -1945,18 +2107,41 @@ $('form-modal-dist').addEventListener('submit', (e) => {
     invitePrefix: prefix,
     lastActiveAt: new Date().toISOString(),
   };
+
+  // Provision real silent Firebase Email/Password Auth user on secondary app (Admin stays logged in!)
+  let provisionedMsg = '';
+  if (isFirebaseReady()) {
+    try {
+      const prov = await provisionDistributorAuth(loginId, password);
+      if (prov?.uid) data.ownerUid = prov.uid;
+      if (prov?.created) provisionedMsg = ' (Firebase Auth account created!)';
+      else if (prov?.alreadyExists) provisionedMsg = ' (Existing Auth ID kept)';
+    } catch (err) {
+      console.warn('Auth provisioning skipped:', err?.message);
+    }
+  }
+
   const idx = platform.distributors.findIndex((d) => d.id === data.id);
+  const oldLoginId = idx >= 0 ? (platform.distributors[idx].loginId || '') : '';
   if (idx >= 0) platform.distributors[idx] = { ...platform.distributors[idx], ...data };
   else {
     data.storageKey = `amul_dist_ws_${data.id}`;
     data.createdAt = new Date().toISOString();
     platform.distributors.push(data);
   }
-  saveDistributorDoc(data).catch(() => {});
-  logPlatform(idx >= 0 ? 'Edited Distributor' : 'Added Distributor', data.name, `${data.plan} • ${data.status}`);
+  if (inqId) {
+    const q = (platform.inquiries || []).find((x) => x.id === inqId);
+    if (q) {
+      q.status = 'approved';
+      updateInquiryDoc(q.id, { status: 'approved', distId: data.id }).catch(() => {});
+    }
+  }
+  savePlatform(platform);
+  saveDistributorDoc(data, oldLoginId).catch(() => {});
+  logPlatform(idx >= 0 ? 'Edited Distributor' : 'Created Account', data.name, `ID: ${data.loginId} • ${data.plan}`);
   $('modal-dist').close();
   renderShell();
-  toast(`Saved ${data.name}`);
+  toast(`Saved! ID: ${data.loginId} | PW: ${data.password}${provisionedMsg}`);
 });
 
 $('btn-m-dist-delete').addEventListener('click', () => {
@@ -1970,7 +2155,7 @@ $('btn-m-dist-delete').addEventListener('click', () => {
   if (platform.activeSession.distributorId === id) {
     platform.activeSession.distributorId = platform.distributors[0].id;
   }
-  deleteDistributorDoc(id).catch(() => {});
+  deleteDistributorDoc(id, d.loginId).catch(() => {});
   logPlatform('Deleted Distributor', d.name);
   $('modal-dist').close();
   renderShell();
