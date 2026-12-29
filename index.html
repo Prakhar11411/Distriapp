@@ -383,19 +383,19 @@ tbody tr:hover td { background: #f8fafc; }
         <button type="button" data-arole="moderator">Moderator</button>
       </div>
 
-      <!-- Admin Login (Silent Firebase Email/Password: admin -> admin@distributor.app) -->
+      <!-- Admin Login (Firebase Email/Password Auth ONLY) -->
       <form id="form-web-admin-login" class="auth-form">
         <div class="field">
-          <label for="web-admin-id">Admin ID</label>
+          <label for="web-admin-id">Admin ID / Email</label>
           <input id="web-admin-id" type="text" autocapitalize="none" value="admin" placeholder="admin" required />
         </div>
         <div class="field">
-          <label for="web-admin-pin">Admin Password / PIN</label>
+          <label for="web-admin-pin">Firebase Password</label>
           <input id="web-admin-pin" type="password" autocomplete="current-password" placeholder="••••••" required />
         </div>
-        <p id="web-admin-hint" class="hint-text">Verified by Firebase Auth (<code>admin@distributor.app</code>) when enabled. Local fallback PIN: <strong>9999</strong>.</p>
+        <p id="web-admin-hint" class="hint-text"><code>admin</code> maps to <code>admin@distributor.app</code> in Firebase Auth.</p>
         <p id="web-admin-error" class="error-text" hidden></p>
-        <button type="submit" class="btn btn-primary btn-block">Sign In as Admin →</button>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-web-admin-submit">Sign In →</button>
       </form>
 
       <!-- Moderator Login -->
@@ -1513,7 +1513,7 @@ function renderAuthScreen() {
   });
   $('form-web-admin-login').hidden = authTab !== 'admin';
   $('form-web-mod-login').hidden = authTab !== 'moderator';
-  $('web-admin-hint').hidden = Boolean(platform.superAdmin.pinCustomized);
+  $('web-admin-hint').hidden = false;
 }
 
 function renderShell() {
@@ -1746,19 +1746,8 @@ function renderBroadcast(body) {
     </div>
 
     <div class="card">
-      <h3>Change Super Admin PIN</h3>
-      <div class="grid-2">
-        <div class="field">
-          <label for="cfg-cur-pin">Current PIN</label>
-          <input id="cfg-cur-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="cfg-new-pin">New PIN (4–6 digits)</label>
-          <input id="cfg-new-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" />
-        </div>
-      </div>
-      <p id="cfg-pin-err" class="error-text" hidden></p>
-      <div><button type="button" id="btn-save-admin-pin" class="btn btn-primary">Update Admin PIN</button></div>
+      <h3>Admin Password</h3>
+      <p class="hint-text">To change your Admin password, open <strong>Firebase Console → Authentication → Users</strong>, find <code>admin@distributor.app</code>, click <strong>⋮ → Reset password</strong>.</p>
     </div>` : ''}`;
 }
 
@@ -1886,54 +1875,45 @@ $('auth-role-tabs').addEventListener('click', (e) => {
 $('form-web-admin-login').addEventListener('submit', async (e) => {
   e.preventDefault();
   const adminId = $('web-admin-id').value.trim().toLowerCase() || 'admin';
-  const pw = $('web-admin-pin').value.trim();
+  const pw = $('web-admin-pin').value;
   const errEl = $('web-admin-error');
+  const btn = $('btn-web-admin-submit');
   errEl.hidden = true;
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
 
-  let fbAuthed = false;
-  if (isCloudEnabled()) {
-    try {
-      const user = await signInWithIdPassword(adminId, pw);
-      fbAuthed = true;
-      authSession = {
-        loggedIn: true,
-        role: 'admin',
-        actorId: user.uid,
-        actorName: `Admin (${adminId})`,
-        perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
-      };
-    } catch (err) {
-      const c = err?.code || '';
-      if (c === 'auth/operation-not-allowed' || c === 'offline') {
-        // Allow local fallback only if Email/Password isn't enabled yet or offline
-      } else if (pw !== platform.superAdmin.pin) {
-        errEl.textContent = 'Invalid Admin ID or Password.';
-        errEl.hidden = false;
-        return;
-      }
-    }
-  }
-
-  if (!fbAuthed) {
-    if (pw !== platform.superAdmin.pin) {
-      errEl.textContent = 'Incorrect Admin Password / PIN.';
-      errEl.hidden = false;
-      return;
-    }
+  try {
+    const user = await signInWithIdPassword(adminId, pw);
     authSession = {
       loggedIn: true,
       role: 'admin',
-      actorId: 'admin',
-      actorName: 'Platform Admin',
+      actorId: user.uid,
+      actorName: `Admin (${adminId})`,
       perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
     };
+    $('web-admin-pin').value = '';
+    activePage = 'dashboard';
+    startAdminCloudSync(true);
+    renderShell();
+    toast('Signed in — Firebase Synced ✓');
+  } catch (err) {
+    const c = err?.code || '';
+    if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found') {
+      errEl.textContent = 'Invalid Admin ID or Password. Check user admin@distributor.app in Firebase Authentication → Users.';
+    } else if (c === 'auth/operation-not-allowed') {
+      errEl.textContent = 'Email/Password sign-in is disabled. Enable it in Firebase Console → Authentication → Sign-in method.';
+    } else if (c === 'auth/too-many-requests') {
+      errEl.textContent = 'Too many failed attempts. Wait a minute and try again.';
+    } else if (c === 'auth/network-request-failed' || c === 'offline') {
+      errEl.textContent = 'Could not reach Firebase. Check your internet connection.';
+    } else {
+      errEl.textContent = err?.message || 'Firebase login failed.';
+    }
+    errEl.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In →';
   }
-
-  $('web-admin-pin').value = '';
-  activePage = 'dashboard';
-  startAdminCloudSync(fbAuthed);
-  renderShell();
-  toast(fbAuthed ? 'Signed in (Firebase Synced ✓)' : 'Signed in (Local Mode ONLY — not synced)');
 });
 
 $('form-web-mod-login').addEventListener('submit', (e) => {
@@ -2100,20 +2080,6 @@ $('console-body').addEventListener('click', async (e) => {
     saveAppConfig({ minAppVersion: platform.minAppVersion, supportEmail: platform.supportEmail }).catch(() => {});
     logPlatform('App Config', `minVer v${platform.minAppVersion}`, platform.supportEmail);
     toast('App settings saved');
-    return;
-  }
-  if (e.target.id === 'btn-save-admin-pin') {
-    const cur = $('cfg-cur-pin').value.trim();
-    const next = $('cfg-new-pin').value.trim();
-    const err = $('cfg-pin-err');
-    if (cur !== platform.superAdmin.pin) { err.textContent = 'Current PIN is incorrect.'; err.hidden = false; return; }
-    if (!/^\d{4,6}$/.test(next)) { err.textContent = 'New PIN must be 4–6 digits.'; err.hidden = false; return; }
-    err.hidden = true;
-    platform.superAdmin.pin = next;
-    platform.superAdmin.pinCustomized = true;
-    logPlatform('Security', 'Super Admin PIN', 'Updated');
-    $('cfg-cur-pin').value = ''; $('cfg-new-pin').value = '';
-    toast('Super Admin PIN updated!');
     return;
   }
   if (e.target.id === 'btn-add-mod') { openModModal(); return; }
