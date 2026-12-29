@@ -131,7 +131,6 @@ button { cursor: pointer; }
 .btn-block { width: 100%; }
 .btn-primary { background: #0f172a; color: #fff; }
 .btn-primary:hover { background: #1e293b; }
-.btn-brand { background: var(--brand); color: #fff; }
 .btn-green { background: var(--green); color: #fff; }
 .btn-amber { background: var(--amber-soft); color: #b45309; border: 1px solid #fcd34d; }
 .btn-red { background: var(--red-soft); color: #b91c1c; border: 1px solid #fecaca; }
@@ -459,6 +458,7 @@ tbody tr:hover td { background: #f8fafc; }
         </div>
       </header>
 
+      <div id="sync-diag-banner" class="privacy-note" style="margin:14px 24px 0;background:#fffbeb;border-color:#fcd34d;color:#92400e;" hidden></div>
       <main class="content-area" id="console-body"></main>
     </div>
   </div>
@@ -608,8 +608,8 @@ tbody tr:hover td { background: #f8fafc; }
 const PLATFORM_KEY = 'amul_platform_v1';
 const DEFAULT_SUPER_ADMIN_PIN = '9999';
 const DEFAULT_DISTRIBUTOR_ID = 'dist_default';
-const APP_VERSION_NAME = '3.2';
-const APP_VERSION_CODE = 17;
+const APP_VERSION_NAME = '3.4';
+const APP_VERSION_CODE = 19;
 
 const PERMISSION_DEFS = [
   { key: 'createEditOrders', label: 'Take & Edit Orders', hi: 'ऑर्डर लें व बदलें' },
@@ -1347,8 +1347,103 @@ let distFilter = 'all';
 let distSearch = '';
 let authTab = 'admin';
 let editingModCode = '';
-
 const $ = (id) => document.getElementById(id);
+let cloudSyncState = { status: 'local', message: '' }; // 'synced' | 'local' | 'error'
+
+function updateSyncBanner() {
+  const chip = $('top-cloud-chip');
+  const banner = $('sync-diag-banner');
+  if (chip) {
+    if (cloudSyncState.status === 'synced') {
+      chip.textContent = 'Firebase Synced ✓';
+      chip.style.cssText = 'background:#ecfdf5;color:#047857;border-color:#a7f3d0;';
+    } else if (cloudSyncState.status === 'error') {
+      chip.textContent = 'Sync Blocked ⚠';
+      chip.style.cssText = 'background:#fef2f2;color:#b91c1c;border-color:#fecaca;';
+    } else {
+      chip.textContent = 'Local Mode Only';
+      chip.style.cssText = 'background:#fffbeb;color:#92400e;border-color:#fcd34d;';
+    }
+  }
+  if (banner) {
+    if (cloudSyncState.message) {
+      banner.textContent = cloudSyncState.message;
+      banner.hidden = false;
+      banner.style.background = cloudSyncState.status === 'error' ? '#fef2f2' : '#fffbeb';
+      banner.style.borderColor = cloudSyncState.status === 'error' ? '#fecaca' : '#fcd34d';
+      banner.style.color = cloudSyncState.status === 'error' ? '#991b1b' : '#92400e';
+    } else {
+      banner.hidden = true;
+    }
+  }
+}
+
+async function startAdminCloudSync(isFirebaseAuthed = false) {
+  if (!isFirebaseAuthed) {
+    cloudSyncState = {
+      status: 'local',
+      message: '⚠ Not synced with Firebase: You signed in with Local PIN instead of Firebase Auth (admin@distributor.app). Enable Email/Password Auth, add user admin@distributor.app, and publish firestore.rules to sync live with phones.',
+    };
+    updateSyncBanner();
+    return;
+  }
+  const initRes = await initFirebase();
+  if (!initRes.connected || !isFirebaseReady()) {
+    cloudSyncState = {
+      status: 'error',
+      message: '⚠ Could not load Firebase SDK (check internet connection). Showing cached local data only.',
+    };
+    updateSyncBanner();
+    return;
+  }
+
+  clearCloudListeners();
+  cloudSyncState = { status: 'synced', message: '' };
+  updateSyncBanner();
+
+  const onErr = (label) => (e) => {
+    const code = e?.code || e?.message || 'unknown error';
+    cloudSyncState = {
+      status: 'error',
+      message: `⚠ Firestore sync blocked (${label}: ${code}). Confirm firestore.rules is published and signed in as admin@distributor.app.`,
+    };
+    updateSyncBanner();
+  };
+
+  subscribeAllDistributors((list) => {
+    platform.distributors = list.length ? list : platform.distributors;
+    savePlatform(platform);
+    cloudSyncState = { status: 'synced', message: '' };
+    updateSyncBanner();
+    if (authSession.loggedIn) renderShell();
+  }, onErr('distributors'));
+
+  subscribeInquiries((list) => {
+    platform.inquiries = list;
+    savePlatform(platform);
+    if (authSession.loggedIn) renderShell();
+  }, onErr('inquiries'));
+
+  subscribeModerators((list) => {
+    platform.moderators = list;
+    savePlatform(platform);
+    if (authSession.loggedIn && activePage === 'moderators') renderShell();
+  }, onErr('moderators'));
+
+  subscribePlatformLogs((list) => {
+    if (list.length) {
+      platform.platformLogs = list;
+      savePlatform(platform);
+      if (authSession.loggedIn && (activePage === 'logs' || activePage === 'dashboard')) renderShell();
+    }
+  }, onErr('platformLogs'));
+}
+
+function syncCloudLabels() {
+  const lbl = getCloudStatusLabel();
+  $('auth-cloud-pill').textContent = lbl;
+  updateSyncBanner();
+}
 
 function esc(s) {
   return String(s ?? '')
@@ -1407,44 +1502,6 @@ function logPlatform(action, target, detail = '') {
   if (platform.platformLogs.length > 300) platform.platformLogs.length = 300;
   savePlatform(platform);
   pushPlatformLog(entry).catch(() => {});
-}
-
-function startAdminCloudSync() {
-  if (!isFirebaseReady()) return;
-  clearCloudListeners();
-  subscribeAllDistributors((list) => {
-    if (list.length) {
-      platform.distributors = list;
-      savePlatform(platform);
-      if (authSession.loggedIn) renderShell();
-    }
-  }, (e) => console.warn('Admin distributors sync error:', e?.message));
-
-  subscribeInquiries((list) => {
-    platform.inquiries = list;
-    savePlatform(platform);
-    if (authSession.loggedIn) renderShell();
-  }, (e) => console.warn('Admin inquiries sync error:', e?.message));
-
-  subscribeModerators((list) => {
-    platform.moderators = list;
-    savePlatform(platform);
-    if (authSession.loggedIn && activePage === 'moderators') renderShell();
-  }, (e) => console.warn('Admin moderators sync error:', e?.message));
-
-  subscribePlatformLogs((list) => {
-    if (list.length) {
-      platform.platformLogs = list;
-      savePlatform(platform);
-      if (authSession.loggedIn && (activePage === 'logs' || activePage === 'dashboard')) renderShell();
-    }
-  }, (e) => console.warn('Admin logs sync error:', e?.message));
-}
-
-function syncCloudLabels() {
-  const lbl = getCloudStatusLabel();
-  $('auth-cloud-pill').textContent = lbl;
-  $('top-cloud-chip').textContent = isCloudEnabled() ? 'Firebase Live' : 'Local Mode';
 }
 
 function renderAuthScreen() {
@@ -1539,6 +1596,11 @@ function renderInquiries(body) {
     </div>`;
 }
 
+function getTotalWorkerCount() {
+  const fromDist = platform.distributors.reduce((acc, d) => acc + (typeof d.workerCount === 'number' ? d.workerCount : 0), 0);
+  return Math.max(fromDist, platform.workers.length);
+}
+
 function renderDashboard(body) {
   const all = platform.distributors;
   const active = all.filter((d) => d.status === 'active').length;
@@ -1553,7 +1615,7 @@ function renderDashboard(body) {
       <div class="kpi-card amber"><span>Pending Queries</span><strong>${(platform.inquiries || []).filter((i) => i.status === 'pending').length}</strong></div>
       <div class="kpi-card green"><span>Active</span><strong>${active}</strong></div>
       <div class="kpi-card red"><span>Suspended</span><strong>${suspended}</strong></div>
-      <div class="kpi-card"><span>Total Workers</span><strong>${platform.workers.length}</strong></div>
+      <div class="kpi-card"><span>Total Workers</span><strong>${getTotalWorkerCount()}</strong></div>
       <div class="kpi-card"><span>Moderators</span><strong>${platform.moderators.length}</strong></div>
     </div>
 
@@ -1610,7 +1672,7 @@ function renderDistributors(body) {
 
   const isAdmin = authSession.role === 'admin';
   const rows = filtered.map((d) => {
-    const wc = platform.workers.filter((w) => w.distId === d.id).length;
+    const wc = typeof d.workerCount === 'number' ? d.workerCount : platform.workers.filter((w) => w.distId === d.id).length;
     const daysLeft = daysUntilISO(d.expiryDate);
     return `
       <tr>
@@ -1869,9 +1931,9 @@ $('form-web-admin-login').addEventListener('submit', async (e) => {
 
   $('web-admin-pin').value = '';
   activePage = 'dashboard';
-  startAdminCloudSync();
+  startAdminCloudSync(fbAuthed);
   renderShell();
-  toast(fbAuthed ? 'Signed in (Firebase Verified)' : 'Signed in (Local PIN mode)');
+  toast(fbAuthed ? 'Signed in (Firebase Synced ✓)' : 'Signed in (Local Mode ONLY — not synced)');
 });
 
 $('form-web-mod-login').addEventListener('submit', (e) => {
@@ -2010,18 +2072,26 @@ $('console-body').addEventListener('click', async (e) => {
 
   if (e.target.id === 'btn-save-broadcast') {
     platform.broadcastNotice = $('cfg-broadcast').value.trim();
-    saveAppConfig({ broadcastNotice: platform.broadcastNotice }).catch(() => {});
-    logPlatform('Broadcast Updated', 'All Apps', platform.broadcastNotice || '(cleared)');
-    renderBroadcast($('console-body'));
-    toast('Banner published live!');
+    try {
+      const ok = await saveAppConfig({ broadcastNotice: platform.broadcastNotice });
+      logPlatform('Broadcast Updated', 'All Apps', platform.broadcastNotice || '(cleared)');
+      renderBroadcast($('console-body'));
+      toast(ok ? 'Banner published to Firebase ✓' : 'Saved locally only (not synced to Firebase)');
+    } catch (err) {
+      toast(`Sync failed: ${err?.code || err?.message}`);
+    }
     return;
   }
   if (e.target.id === 'btn-clear-broadcast') {
     platform.broadcastNotice = '';
-    saveAppConfig({ broadcastNotice: '' }).catch(() => {});
-    logPlatform('Broadcast Cleared', 'All Apps');
-    renderBroadcast($('console-body'));
-    toast('Banner cleared');
+    try {
+      const ok = await saveAppConfig({ broadcastNotice: '' });
+      logPlatform('Broadcast Cleared', 'All Apps');
+      renderBroadcast($('console-body'));
+      toast(ok ? 'Banner cleared on Firebase ✓' : 'Cleared locally only');
+    } catch (err) {
+      toast(`Sync failed: ${err?.code || err?.message}`);
+    }
     return;
   }
   if (e.target.id === 'btn-save-app-cfg') {
@@ -2137,11 +2207,22 @@ $('form-modal-dist').addEventListener('submit', async (e) => {
     }
   }
   savePlatform(platform);
-  saveDistributorDoc(data, oldLoginId).catch(() => {});
+  let savedCloud = false;
+  let cloudErr = '';
+  if (cloudSyncState.status === 'synced' || isFirebaseReady()) {
+    try {
+      savedCloud = await saveDistributorDoc(data, oldLoginId);
+    } catch (err) {
+      cloudErr = err?.code || err?.message || 'error';
+      console.warn('saveDistributorDoc error:', cloudErr);
+    }
+  }
   logPlatform(idx >= 0 ? 'Edited Distributor' : 'Created Account', data.name, `ID: ${data.loginId} • ${data.plan}`);
   $('modal-dist').close();
   renderShell();
-  toast(`Saved! ID: ${data.loginId} | PW: ${data.password}${provisionedMsg}`);
+  if (cloudErr) toast(`Saved locally ONLY — Firebase error: ${cloudErr}`);
+  else if (savedCloud) toast(`Synced to Firebase! ID: ${data.loginId} | PW: ${data.password}${provisionedMsg}`);
+  else toast(`Saved locally! ID: ${data.loginId} | PW: ${data.password}`);
 });
 
 $('btn-m-dist-delete').addEventListener('click', () => {
