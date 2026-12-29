@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Distributor Platform — Admin &amp; Moderator Web Console</title>
+  <title>Distributor Platform — Admin Web Console</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E21B3C'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='800' font-size='38'%3EA%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,22 +83,6 @@ button { cursor: pointer; }
   font-size: 11.5px;
   font-weight: 700;
 }
-.seg-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--bg);
-  padding: 4px;
-  border-radius: 10px;
-  gap: 4px;
-}
-.seg-tabs button {
-  border: none; background: transparent; padding: 8px;
-  border-radius: 8px; font-weight: 700; font-size: 13px; color: var(--muted);
-}
-.seg-tabs button.active {
-  background: var(--surface); color: var(--ink);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
 .auth-form { display: flex; flex-direction: column; gap: 12px; }
 .auth-footer {
   display: flex; justify-content: center; gap: 10px; align-items: center;
@@ -115,10 +99,6 @@ button { cursor: pointer; }
   border-radius: 9px; background: #fff;
 }
 .field input:focus, .field select:focus { outline: none; border-color: #0f172a; }
-.code-field {
-  text-align: center; font-size: 20px !important; font-weight: 800;
-  letter-spacing: 0.14em; text-transform: uppercase;
-}
 .hint-text { font-size: 12px; color: var(--subtle); }
 .error-text { font-size: 12.5px; color: var(--red); font-weight: 600; }
 
@@ -132,7 +112,6 @@ button { cursor: pointer; }
 .btn-primary { background: #0f172a; color: #fff; }
 .btn-primary:hover { background: #1e293b; }
 .btn-green { background: var(--green); color: #fff; }
-.btn-amber { background: var(--amber-soft); color: #b45309; border: 1px solid #fcd34d; }
 .btn-red { background: var(--red-soft); color: #b91c1c; border: 1px solid #fecaca; }
 .btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--line-strong); }
 .btn-ghost { background: transparent; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.16); }
@@ -194,7 +173,6 @@ button { cursor: pointer; }
   padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
   background: #e2e8f0; color: #0f172a; letter-spacing: 0.04em;
 }
-.actor-pill.mod { background: #ede9fe; color: #5b21b6; }
 
 .content-area {
   padding: 20px 24px 40px;
@@ -328,24 +306,6 @@ tbody tr:hover td { background: #f8fafc; }
 }
 .spacer { flex: 1; }
 
-.perm-list { display: flex; flex-direction: column; gap: 7px; }
-.perm-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2);
-  cursor: pointer;
-}
-.perm-item strong { display: block; font-size: 12.5px; }
-.perm-item small { color: var(--subtle); font-size: 11px; }
-.perm-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand); }
-
-.code-box {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 13px; border: 1.5px dashed var(--line-strong);
-  border-radius: 10px; background: var(--surface-2);
-}
-.code-box small { display: block; font-size: 10px; font-weight: 700; color: var(--subtle); }
-.code-box strong { font-family: 'Consolas', monospace; font-size: 17px; letter-spacing: 0.1em; }
-
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px);
   background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px;
@@ -372,16 +332,11 @@ tbody tr:hover td { background: #f8fafc; }
         <div class="brand-mark">A</div>
         <div>
           <h1>Distributor Console</h1>
-          <p>Web Admin &amp; Moderator Portal</p>
+          <p>Web Admin Portal</p>
         </div>
       </div>
 
       <div class="auth-cloud-pill" id="auth-cloud-pill">Local Mode (Firebase Ready)</div>
-
-      <div class="seg-tabs" id="auth-role-tabs">
-        <button type="button" data-arole="admin" class="active">Admin (Owner)</button>
-        <button type="button" data-arole="moderator">Moderator</button>
-      </div>
 
       <!-- Admin Login (Firebase Email/Password Auth ONLY) -->
       <form id="form-web-admin-login" class="auth-form">
@@ -396,17 +351,6 @@ tbody tr:hover td { background: #f8fafc; }
         <p id="web-admin-hint" class="hint-text"><code>admin</code> maps to <code>admin@distributor.app</code> in Firebase Auth.</p>
         <p id="web-admin-error" class="error-text" hidden></p>
         <button type="submit" class="btn btn-primary btn-block" id="btn-web-admin-submit">Sign In →</button>
-      </form>
-
-      <!-- Moderator Login -->
-      <form id="form-web-mod-login" class="auth-form" hidden>
-        <div class="field">
-          <label for="web-mod-code">Moderator Login Code</label>
-          <input id="web-mod-code" type="text" class="code-field" maxlength="10" placeholder="MOD-4K9P" autocomplete="off" required />
-        </div>
-        <p class="hint-text">Ask the Platform Admin to create a Moderator account and share your code.</p>
-        <p id="web-mod-error" class="error-text" hidden></p>
-        <button type="submit" class="btn btn-primary btn-block">Sign In as Moderator →</button>
       </form>
 
       <div class="auth-footer">
@@ -434,7 +378,6 @@ tbody tr:hover td { background: #f8fafc; }
         <button type="button" data-page="inquiries" id="nav-inquiries">Inquiries <span id="inq-badge" class="badge trial" style="margin-left:4px;" hidden>0</span></button>
         <button type="button" data-page="distributors">Distributors</button>
         <button type="button" data-page="broadcast">Broadcast &amp; Config</button>
-        <button type="button" data-page="moderators" id="nav-moderators">Moderators</button>
         <button type="button" data-page="logs">Activity Log</button>
         <button type="button" data-page="privacy">Privacy &amp; Export</button>
       </nav>
@@ -499,8 +442,8 @@ tbody tr:hover td { background: #f8fafc; }
             <input id="m-dist-login-id" type="text" required autocapitalize="none" placeholder="e.g., sharma01" />
           </div>
           <div class="field">
-            <label for="m-dist-password">Password (min 6 chars) *</label>
-            <input id="m-dist-password" type="text" minlength="6" required placeholder="e.g., Sh@rm428" />
+            <label for="m-dist-password" id="m-dist-pw-label">Password (min 6 chars) *</label>
+            <input id="m-dist-password" type="text" minlength="6" placeholder="e.g., Sh@rm428" />
           </div>
         </div>
         <div class="grid-3">
@@ -546,58 +489,6 @@ tbody tr:hover td { background: #f8fafc; }
     </form>
   </dialog>
 
-  <!-- ==================== MODAL: ADD / EDIT MODERATOR ==================== -->
-  <dialog id="modal-mod" class="modal">
-    <form id="form-modal-mod" class="modal-form" method="dialog">
-      <div class="modal-head">
-        <h3 id="modal-mod-title">Add Moderator</h3>
-        <button type="button" class="icon-x" data-close="modal-mod" aria-label="Close">×</button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="m-mod-id" />
-        <div class="grid-2">
-          <div class="field">
-            <label for="m-mod-name">Moderator Name *</label>
-            <input id="m-mod-name" type="text" required placeholder="e.g., Support Staff" />
-          </div>
-          <div class="field">
-            <label for="m-mod-email">Email / Phone</label>
-            <input id="m-mod-email" type="text" placeholder="mod@example.com" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="m-mod-status">Status</label>
-          <select id="m-mod-status">
-            <option value="active">Active</option>
-            <option value="paused">Paused (Blocked)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Moderator Permissions</label>
-          <div class="perm-list" id="m-mod-perms">
-            <label class="perm-item"><span><strong>Approve / Suspend Distributors</strong><small>Turn accounts active or suspended</small></span><input type="checkbox" data-mperm="canApproveSuspend" checked /></label>
-            <label class="perm-item"><span><strong>Extend Expiry (+30 Days)</strong><small>Renew trial or subscription dates</small></span><input type="checkbox" data-mperm="canExtendExpiry" checked /></label>
-            <label class="perm-item"><span><strong>Edit Plans &amp; Worker Limits</strong><small>Update plan tier and max workers</small></span><input type="checkbox" data-mperm="canEditPlans" /></label>
-            <label class="perm-item"><span><strong>Post Broadcast Notices</strong><small>Show announcement banner in mobile app</small></span><input type="checkbox" data-mperm="canPostBroadcast" checked /></label>
-          </div>
-        </div>
-        <div class="code-box">
-          <div>
-            <small>MODERATOR LOGIN CODE</small>
-            <strong id="m-mod-code-preview">MOD-0000</strong>
-          </div>
-          <button type="button" id="btn-m-mod-regen" class="btn btn-outline btn-sm">New Code</button>
-        </div>
-      </div>
-      <div class="modal-foot">
-        <button type="button" id="btn-m-mod-delete" class="btn btn-danger-ghost" hidden>Delete</button>
-        <div class="spacer"></div>
-        <button type="button" class="btn btn-outline" data-close="modal-mod">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Moderator</button>
-      </div>
-    </form>
-  </dialog>
-
   <div id="web-toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
@@ -608,8 +499,8 @@ tbody tr:hover td { background: #f8fafc; }
 const PLATFORM_KEY = 'amul_platform_v1';
 const DEFAULT_SUPER_ADMIN_PIN = '9999';
 const DEFAULT_DISTRIBUTOR_ID = 'dist_default';
-const APP_VERSION_NAME = '3.4';
-const APP_VERSION_CODE = 19;
+const APP_VERSION_NAME = '3.5';
+const APP_VERSION_CODE = 20;
 
 const PERMISSION_DEFS = [
   { key: 'createEditOrders', label: 'Take & Edit Orders', hi: 'ऑर्डर लें व बदलें' },
@@ -738,8 +629,7 @@ function createDefaultPlatform() {
         ownerName: 'Owner',
         ownerPhone: '',
         ownerEmail: '',
-        loginId: 'admin',
-        password: '1234',
+        loginId: '',
         invitePrefix: 'DST',
         plan: 'pro', // 'trial' | 'basic' | 'pro'
         status: 'active', // 'active' | 'trial' | 'suspended'
@@ -752,8 +642,7 @@ function createDefaultPlatform() {
     ],
     workers: [],
     inquiries: [], // Distributor pricing/access queries: { id, refCode, name, business, phone, city, message, status, createdAt }
-    moderators: [], // Web console moderators: { id, name, email, code, status, permissions, createdAt }
-    platformLogs: [], // Web admin/moderator actions (newest first, capped at 300)
+    platformLogs: [], // Web admin actions (newest first, capped at 300)
     lockedShifts: {}, // key: `${distId}|${date}|${shift}` -> { locked: true, by, at }
     auditLogs: [], // newest first, capped at 500 entries
     paymentLogs: [], // append-only cash/UPI payment events: { id, distId, date, shift, storeId, storeName, amount, delta, method, byRole, byId, byName, at }
@@ -798,7 +687,6 @@ function loadPlatform() {
           permissions: normalizePermissions(w.permissions, w.preset || 'billing'),
         })) : [],
         inquiries: Array.isArray(p.inquiries) ? p.inquiries : [],
-        moderators: Array.isArray(p.moderators) ? p.moderators : [],
         platformLogs: Array.isArray(p.platformLogs) ? p.platformLogs.slice(0, 300) : [],
         lockedShifts: p.lockedShifts && typeof p.lockedShifts === 'object' ? p.lockedShifts : {},
         auditLogs: Array.isArray(p.auditLogs) ? p.auditLogs.slice(0, 500) : [],
@@ -1264,40 +1152,7 @@ async function pushAuditLog(distId, entry) {
   return true;
 }
 
-// ==================== WEB ADMIN: MODERATORS & PLATFORM LOGS ====================
-async function saveModerator(mod, oldCode = '') {
-  if (!isFirebaseReady() || !mod?.id) return false;
-  const cleanCode = String(mod.code || '').toUpperCase();
-  await sdk.setDoc(sdk.doc(fbDb, 'moderators', mod.id), { ...mod, code: cleanCode }, { merge: true });
-  if (oldCode && oldCode.toUpperCase() !== cleanCode) {
-    try { await sdk.deleteDoc(sdk.doc(fbDb, 'moderatorCodes', oldCode.toUpperCase())); } catch (_e) {}
-  }
-  await sdk.setDoc(sdk.doc(fbDb, 'moderatorCodes', cleanCode), {
-    modId: mod.id,
-    name: mod.name,
-    status: mod.status || 'active',
-    permissions: mod.permissions || {},
-    code: cleanCode,
-  });
-  return true;
-}
-
-async function deleteModeratorDoc(modId, code) {
-  if (!isFirebaseReady() || !modId) return false;
-  await sdk.deleteDoc(sdk.doc(fbDb, 'moderators', modId));
-  if (code) {
-    try { await sdk.deleteDoc(sdk.doc(fbDb, 'moderatorCodes', String(code).toUpperCase())); } catch (_e) {}
-  }
-  return true;
-}
-
-function subscribeModerators(onList, onError) {
-  if (!isFirebaseReady()) return () => {};
-  return trackUnsub(sdk.onSnapshot(sdk.collection(fbDb, 'moderators'), (snap) => {
-    onList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-  }, onError));
-}
-
+// ==================== WEB ADMIN: PLATFORM LOGS ====================
 async function pushPlatformLog(entry) {
   if (!isFirebaseReady() || !entry?.id) return false;
   await sdk.setDoc(sdk.doc(fbDb, 'platformLogs', entry.id), entry);
@@ -1332,21 +1187,13 @@ const CloudAdapter = {
 let platform = loadPlatform();
 let authSession = {
   loggedIn: false,
-  role: 'admin', // 'admin' | 'moderator'
+  role: 'admin',
   actorId: 'admin',
   actorName: 'Platform Admin',
-  perms: {
-    canApproveSuspend: true,
-    canExtendExpiry: true,
-    canEditPlans: true,
-    canPostBroadcast: true,
-  },
 };
 let activePage = 'dashboard';
 let distFilter = 'all';
 let distSearch = '';
-let authTab = 'admin';
-let editingModCode = '';
 const $ = (id) => document.getElementById(id);
 let cloudSyncState = { status: 'local', message: '' }; // 'synced' | 'local' | 'error'
 
@@ -1411,8 +1258,15 @@ async function startAdminCloudSync(isFirebaseAuthed = false) {
   };
 
   subscribeAllDistributors((list) => {
-    platform.distributors = list.length ? list : platform.distributors;
-    savePlatform(platform);
+    if (list.length) {
+      // Preserve locally cached password field (never stored in Firestore for security)
+      const localPwById = new Map(platform.distributors.map((d) => [d.id, d.password || '']));
+      platform.distributors = list.map((remote) => ({
+        ...remote,
+        password: remote.password || localPwById.get(remote.id) || '',
+      }));
+      savePlatform(platform);
+    }
     cloudSyncState = { status: 'synced', message: '' };
     updateSyncBanner();
     if (authSession.loggedIn) renderShell();
@@ -1423,12 +1277,6 @@ async function startAdminCloudSync(isFirebaseAuthed = false) {
     savePlatform(platform);
     if (authSession.loggedIn) renderShell();
   }, onErr('inquiries'));
-
-  subscribeModerators((list) => {
-    platform.moderators = list;
-    savePlatform(platform);
-    if (authSession.loggedIn && activePage === 'moderators') renderShell();
-  }, onErr('moderators'));
 
   subscribePlatformLogs((list) => {
     if (list.length) {
@@ -1484,10 +1332,6 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-function can(permKey) {
-  return authSession.role === 'admin' || Boolean(authSession.perms?.[permKey]);
-}
-
 function logPlatform(action, target, detail = '') {
   const entry = {
     id: uid('plog'),
@@ -1508,11 +1352,6 @@ function renderAuthScreen() {
   syncCloudLabels();
   $('admin-auth-screen').hidden = authSession.loggedIn;
   $('admin-app-shell').hidden = !authSession.loggedIn;
-  document.querySelectorAll('#auth-role-tabs button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.arole === authTab);
-  });
-  $('form-web-admin-login').hidden = authTab !== 'admin';
-  $('form-web-mod-login').hidden = authTab !== 'moderator';
   $('web-admin-hint').hidden = false;
 }
 
@@ -1521,14 +1360,7 @@ function renderShell() {
   $('admin-auth-screen').hidden = true;
   $('admin-app-shell').hidden = false;
 
-  const isAdmin = authSession.role === 'admin';
-  const pill = $('top-actor-pill');
-  pill.textContent = isAdmin ? 'ADMIN' : `MOD: ${authSession.actorName}`;
-  pill.className = `actor-pill ${isAdmin ? '' : 'mod'}`;
-  $('nav-moderators').hidden = !isAdmin;
-  $('btn-top-add-dist').hidden = !isAdmin;
-
-  if (!isAdmin && activePage === 'moderators') activePage = 'dashboard';
+  $('top-actor-pill').textContent = 'ADMIN';
   document.querySelectorAll('#side-nav button').forEach((b) => {
     b.classList.toggle('active', b.dataset.page === activePage);
   });
@@ -1538,10 +1370,10 @@ function renderShell() {
     inquiries: ['Inquiries / Queries', 'New distributor pricing & login ID requests'],
     distributors: ['Distributors', 'Manage workspaces, IDs, passwords, plans & limits'],
     broadcast: ['Broadcast & Config', 'Push live notices to mobile apps & manage settings'],
-    moderators: ['Moderators', 'Create & manage web console support moderators'],
-    logs: ['Activity Log', 'Immutable history of Admin & Moderator actions'],
+    logs: ['Activity Log', 'Immutable history of Admin actions'],
     privacy: ['Privacy & Export', 'Privacy-by-design guarantee & metadata backups'],
   };
+  if (!meta[activePage]) activePage = 'dashboard';
   $('topbar-title').textContent = meta[activePage][0];
   $('topbar-sub').textContent = meta[activePage][1];
 
@@ -1557,7 +1389,6 @@ function renderShell() {
   else if (activePage === 'inquiries') renderInquiries(body);
   else if (activePage === 'distributors') renderDistributors(body);
   else if (activePage === 'broadcast') renderBroadcast(body);
-  else if (activePage === 'moderators') renderModerators(body);
   else if (activePage === 'logs') renderLogs(body);
   else if (activePage === 'privacy') renderPrivacy(body);
 }
@@ -1589,7 +1420,7 @@ function renderInquiries(body) {
               ${waUrl ? `<a class="btn btn-green btn-sm" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
               ${q.status !== 'approved' ? `<button type="button" class="btn btn-primary btn-sm" data-approve-inq="${esc(q.id)}">Approve &amp; Create ID</button>` : ''}
               ${q.status === 'pending' ? `<button type="button" class="btn btn-outline btn-sm" data-close-inq="${esc(q.id)}">Close</button>` : ''}
-              ${authSession.role === 'admin' ? `<button type="button" class="btn btn-red btn-sm" data-del-inq="${esc(q.id)}">Delete</button>` : ''}
+              <button type="button" class="btn btn-red btn-sm" data-del-inq="${esc(q.id)}">Delete</button>
             </div>
           </div>`;
       }).join('')}
@@ -1616,7 +1447,6 @@ function renderDashboard(body) {
       <div class="kpi-card green"><span>Active</span><strong>${active}</strong></div>
       <div class="kpi-card red"><span>Suspended</span><strong>${suspended}</strong></div>
       <div class="kpi-card"><span>Total Workers</span><strong>${getTotalWorkerCount()}</strong></div>
-      <div class="kpi-card"><span>Moderators</span><strong>${platform.moderators.length}</strong></div>
     </div>
 
     ${platform.broadcastNotice ? `<div class="privacy-note"><strong>Live App Banner:</strong> ${esc(platform.broadcastNotice)}</div>` : ''}
@@ -1633,7 +1463,7 @@ function renderDashboard(body) {
               <strong>${esc(d.name)}</strong>
               <div class="log-meta">${esc(d.city || '—')} • Expiry ${esc(d.expiryDate)}</div>
             </div>
-            ${can('canExtendExpiry') ? `<button type="button" class="btn btn-green btn-sm" data-extend-dist="${esc(d.id)}">+30 Days</button>` : '<span class="badge trial">Expiring</span>'}
+            <button type="button" class="btn btn-green btn-sm" data-extend-dist="${esc(d.id)}">+30 Days</button>
           </div>`).join('') : '<div class="empty-box">No distributorships expiring in the next 7 days.</div>'}
       </div>
 
@@ -1670,7 +1500,6 @@ function renderDistributors(body) {
       .some((x) => String(x || '').toLowerCase().includes(q));
   });
 
-  const isAdmin = authSession.role === 'admin';
   const rows = filtered.map((d) => {
     const wc = typeof d.workerCount === 'number' ? d.workerCount : platform.workers.filter((w) => w.distId === d.id).length;
     const daysLeft = daysUntilISO(d.expiryDate);
@@ -1678,7 +1507,7 @@ function renderDistributors(body) {
       <tr>
         <td><strong>${esc(d.name)}</strong><br><small style="color:#64748b">${esc(d.city || 'No city')}</small></td>
         <td>${esc(d.ownerName || 'Owner')}<br><small style="color:#64748b">${esc(d.ownerPhone || d.ownerEmail || '—')}</small></td>
-        <td><span class="code-inline">${esc(d.loginId || '—')}</span><br><small style="color:#64748b">pw: ${esc(d.password || '—')}</small></td>
+        <td><span class="code-inline">${esc(d.loginId || '—')}</span><br><small style="color:${d.ownerUid ? '#047857' : '#64748b'}">${d.password ? `pw: ${esc(d.password)}` : (d.ownerUid ? 'Auth Active ✓' : 'No Auth yet')}</small></td>
         <td><span class="badge plan">${esc(d.plan)}</span></td>
         <td><span class="badge ${esc(d.status)}">${esc(d.status)}</span></td>
         <td>${wc} / ${d.maxWorkers}</td>
@@ -1686,10 +1515,10 @@ function renderDistributors(body) {
         <td>${esc(d.expiryDate)}<br><small style="color:${daysLeft < 0 ? '#dc2626' : (daysLeft <= 7 ? '#d97706' : '#64748b')}">${daysLeft >= 0 ? `${daysLeft}d left` : 'Expired'}</small></td>
         <td>
           <div class="row-actions">
-            ${(isAdmin || can('canEditPlans')) ? `<button type="button" class="btn btn-outline btn-sm" data-edit-dist="${esc(d.id)}">Edit</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" data-edit-dist="${esc(d.id)}">Edit</button>
             <button type="button" class="btn btn-outline btn-sm" data-copy-creds="${esc(d.id)}">Copy ID</button>
-            ${can('canApproveSuspend') ? `<button type="button" class="btn ${d.status === 'suspended' ? 'btn-green' : 'btn-red'} btn-sm" data-toggle-dist="${esc(d.id)}">${d.status === 'suspended' ? 'Activate' : 'Suspend'}</button>` : ''}
-            ${can('canExtendExpiry') ? `<button type="button" class="btn btn-green btn-sm" data-extend-dist="${esc(d.id)}">+30d</button>` : ''}
+            <button type="button" class="btn ${d.status === 'suspended' ? 'btn-green' : 'btn-red'} btn-sm" data-toggle-dist="${esc(d.id)}">${d.status === 'suspended' ? 'Activate' : 'Suspend'}</button>
+            <button type="button" class="btn btn-green btn-sm" data-extend-dist="${esc(d.id)}">+30d</button>
           </div>
         </td>
       </tr>`;
@@ -1711,8 +1540,6 @@ function renderDistributors(body) {
 }
 
 function renderBroadcast(body) {
-  const isAdmin = authSession.role === 'admin';
-  const canNotice = can('canPostBroadcast');
   body.innerHTML = `
     <div class="card">
       <div class="card-head">
@@ -1722,16 +1549,16 @@ function renderBroadcast(body) {
       <p class="hint-text">This banner appears immediately on every Distributor Owner &amp; Worker Home screen.</p>
       <div class="field">
         <label for="cfg-broadcast">Banner Message</label>
-        <input id="cfg-broadcast" type="text" value="${esc(platform.broadcastNotice || '')}" placeholder="e.g., Update v3.1 available — refresh app soon!" ${canNotice ? '' : 'disabled'} />
+        <input id="cfg-broadcast" type="text" value="${esc(platform.broadcastNotice || '')}" placeholder="e.g., Update v3.5 available — refresh app soon!" />
       </div>
       <div style="display:flex;gap:8px;">
-        ${canNotice ? `<button type="button" id="btn-save-broadcast" class="btn btn-primary">Publish Banner</button><button type="button" id="btn-clear-broadcast" class="btn btn-outline">Clear</button>` : '<span class="hint-text">Moderator lacks Broadcast permission.</span>'}
+        <button type="button" id="btn-save-broadcast" class="btn btn-primary">Publish Banner</button>
+        <button type="button" id="btn-clear-broadcast" class="btn btn-outline">Clear</button>
       </div>
     </div>
 
-    ${isAdmin ? `
     <div class="card">
-      <h3>App Version &amp; Support Settings (Admin Only)</h3>
+      <h3>App Version &amp; Support Settings</h3>
       <div class="grid-2">
         <div class="field">
           <label for="cfg-min-ver">Minimum Supported App Version</label>
@@ -1748,38 +1575,6 @@ function renderBroadcast(body) {
     <div class="card">
       <h3>Admin Password</h3>
       <p class="hint-text">To change your Admin password, open <strong>Firebase Console → Authentication → Users</strong>, find <code>admin@distributor.app</code>, click <strong>⋮ → Reset password</strong>.</p>
-    </div>` : ''}`;
-}
-
-function renderModerators(body) {
-  const mods = platform.moderators;
-  body.innerHTML = `
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <h3>Console Moderators (${mods.length})</h3>
-          <p class="hint-text">Delegate safe support tasks (approvals, extensions, notices) without sharing your Admin PIN.</p>
-        </div>
-        <button type="button" id="btn-add-mod" class="btn btn-primary btn-sm">+ Add Moderator</button>
-      </div>
-      ${mods.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Name</th><th>Contact</th><th>Login Code</th><th>Status</th><th>Permissions</th><th>Actions</th></tr></thead>
-        <tbody>${mods.map((m) => {
-          const plist = Object.entries(m.permissions || {}).filter(([, v]) => v).map(([k]) => k.replace('can', '')).join(', ') || 'Read Only';
-          return `<tr>
-            <td><strong>${esc(m.name)}</strong></td>
-            <td>${esc(m.email || '—')}</td>
-            <td><span class="code-inline">${esc(m.code)}</span></td>
-            <td><span class="badge ${esc(m.status)}">${esc(m.status)}</span></td>
-            <td><small>${esc(plist)}</small></td>
-            <td><div class="row-actions">
-              <button type="button" class="btn btn-outline btn-sm" data-copy-mcode="${esc(m.code)}">Copy</button>
-              <button type="button" class="btn btn-outline btn-sm" data-edit-mod="${esc(m.id)}">Edit</button>
-              <button type="button" class="btn ${m.status === 'active' ? 'btn-amber' : 'btn-green'} btn-sm" data-toggle-mod="${esc(m.id)}">${m.status === 'active' ? 'Pause' : 'Activate'}</button>
-            </div></td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : '<div class="empty-box">No moderators added yet. Click <strong>+ Add Moderator</strong> to create one.</div>'}
     </div>`;
 }
 
@@ -1805,7 +1600,7 @@ function renderPrivacy(body) {
       <h3>Google Play Policy &amp; Firebase Readiness</h3>
       <p><strong>Current Connection:</strong> ${esc(getCloudStatusLabel())}</p>
       <ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;color:#334155;">
-        <li>This Admin/Moderator dashboard is hosted as a <strong>separate standalone web portal</strong> — completely outside the Android APK so distributors and workers never see admin controls.</li>
+        <li>This Admin dashboard is a <strong>separate web portal</strong> (<code>admin.html</code>) — removed from the Android APK so distributors and workers never see admin controls.</li>
         <li>Once connected to Firebase, deploy <code>firestore.rules</code> and assign <code>super_admin: true</code> strictly to your Google UID.</li>
         <li><strong>Privacy Rule:</strong> No distributor's private bills, custom rates, or profit margins are readable from this dashboard.</li>
       </ul>
@@ -1818,7 +1613,6 @@ function renderPrivacy(body) {
 
 function openDistModal(distId = null, prefillInq = null) {
   const ex = distId ? platform.distributors.find((d) => d.id === distId) : null;
-  const isAdmin = authSession.role === 'admin';
   const suggestedId = prefillInq
     ? (prefillInq.business || prefillInq.name || 'dist').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) + Math.floor(10 + Math.random() * 89)
     : '';
@@ -1832,44 +1626,29 @@ function openDistModal(distId = null, prefillInq = null) {
   $('m-dist-phone').value = ex?.ownerPhone || prefillInq?.phone || '';
   $('m-dist-login-id').value = ex?.loginId || suggestedId;
   $('m-dist-password').value = ex?.password || suggestedPw;
+  const pwInput = $('m-dist-password');
+  const pwLabel = $('m-dist-pw-label');
+  if (ex && ex.ownerUid) {
+    pwInput.required = false;
+    pwInput.placeholder = 'Leave blank to keep existing';
+    pwLabel.textContent = 'Password (optional — already active)';
+  } else {
+    pwInput.required = true;
+    pwInput.placeholder = 'e.g., Sh@rm428';
+    pwLabel.textContent = 'Password (min 6 chars) *';
+  }
   $('m-dist-plan').value = ex?.plan || 'basic';
   $('m-dist-status').value = ex?.status || 'active';
   $('m-dist-max').value = ex?.maxWorkers || 5;
   $('m-dist-expiry').value = ex?.expiryDate || futureDateISO(30);
   $('m-dist-prefix').value = ex?.invitePrefix || (prefillInq?.business || 'DST').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'DST';
-  $('btn-m-dist-delete').hidden = !isAdmin || !ex || platform.distributors.length <= 1;
+  $('btn-m-dist-delete').hidden = !ex || platform.distributors.length <= 1;
   $('modal-dist').showModal();
-}
-
-function openModModal(modId = null) {
-  const ex = modId ? platform.moderators.find((m) => m.id === modId) : null;
-  $('modal-mod-title').textContent = ex ? 'Edit Moderator' : 'Add Moderator';
-  $('m-mod-id').value = ex?.id || '';
-  $('m-mod-name').value = ex?.name || '';
-  $('m-mod-email').value = ex?.email || '';
-  $('m-mod-status').value = ex?.status || 'active';
-  editingModCode = ex?.code || generateShortCode('MOD', 4);
-  $('m-mod-code-preview').textContent = editingModCode;
-  document.querySelectorAll('#m-mod-perms [data-mperm]').forEach((chk) => {
-    const k = chk.dataset.mperm;
-    chk.checked = ex ? Boolean(ex.permissions?.[k]) : (k !== 'canEditPlans');
-  });
-  $('btn-m-mod-delete').hidden = !ex;
-  $('modal-mod').showModal();
 }
 
 // ==================== EVENTS ====================
 document.querySelectorAll('[data-close]').forEach((b) => {
   b.addEventListener('click', () => $(b.dataset.close)?.close());
-});
-
-$('auth-role-tabs').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-arole]');
-  if (!btn) return;
-  authTab = btn.dataset.arole;
-  $('web-admin-error').hidden = true;
-  $('web-mod-error').hidden = true;
-  renderAuthScreen();
 });
 
 $('form-web-admin-login').addEventListener('submit', async (e) => {
@@ -1889,7 +1668,6 @@ $('form-web-admin-login').addEventListener('submit', async (e) => {
       role: 'admin',
       actorId: user.uid,
       actorName: `Admin (${adminId})`,
-      perms: { canApproveSuspend: true, canExtendExpiry: true, canEditPlans: true, canPostBroadcast: true },
     };
     $('web-admin-pin').value = '';
     activePage = 'dashboard';
@@ -1914,34 +1692,6 @@ $('form-web-admin-login').addEventListener('submit', async (e) => {
     btn.disabled = false;
     btn.textContent = 'Sign In →';
   }
-});
-
-$('form-web-mod-login').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const code = $('web-mod-code').value.trim().toUpperCase();
-  const mod = platform.moderators.find((m) => (m.code || '').toUpperCase() === code);
-  if (!mod) {
-    $('web-mod-error').textContent = 'Invalid Moderator login code.';
-    $('web-mod-error').hidden = false;
-    return;
-  }
-  if (mod.status === 'paused') {
-    $('web-mod-error').textContent = 'This Moderator account is paused by Admin.';
-    $('web-mod-error').hidden = false;
-    return;
-  }
-  authSession = {
-    loggedIn: true,
-    role: 'moderator',
-    actorId: mod.id,
-    actorName: mod.name,
-    perms: { ...mod.permissions },
-  };
-  $('web-mod-code').value = '';
-  activePage = 'dashboard';
-  logPlatform('Moderator Login', mod.name);
-  renderShell();
-  toast(`Welcome, ${mod.name}`);
 });
 
 $('btn-web-logout').addEventListener('click', async () => {
@@ -1983,9 +1733,10 @@ $('console-body').addEventListener('click', async (e) => {
   if (copyCreds) {
     const d = platform.distributors.find((x) => x.id === copyCreds.dataset.copyCreds);
     if (d) {
-      const txt = `Distributor Login\nBusiness: ${d.name}\nLogin ID: ${d.loginId || ''}\nPassword: ${d.password || ''}`;
-      try { await navigator.clipboard.writeText(txt); toast('Login ID & Password copied!'); }
-      catch (_e) { toast(`ID: ${d.loginId} | PW: ${d.password}`); }
+      const pwLine = d.password ? `Password: ${d.password}` : 'Password: (set in Firebase Auth)';
+      const txt = `Distributor Login\nBusiness: ${d.name}\nLogin ID: ${d.loginId || ''}\n${pwLine}`;
+      try { await navigator.clipboard.writeText(txt); toast(d.password ? 'Login ID & Password copied!' : 'Login ID copied!'); }
+      catch (_e) { toast(`ID: ${d.loginId}`); }
     }
     return;
   }
@@ -2025,7 +1776,7 @@ $('console-body').addEventListener('click', async (e) => {
   const togDist = e.target.closest('[data-toggle-dist]');
   if (togDist) {
     const d = platform.distributors.find((x) => x.id === togDist.dataset.toggleDist);
-    if (d && can('canApproveSuspend')) {
+    if (d) {
       d.status = d.status === 'suspended' ? 'active' : 'suspended';
       saveDistributorDoc(d).catch(() => {});
       logPlatform(d.status === 'suspended' ? 'Suspended' : 'Activated', d.name);
@@ -2038,7 +1789,7 @@ $('console-body').addEventListener('click', async (e) => {
   const extDist = e.target.closest('[data-extend-dist]');
   if (extDist) {
     const d = platform.distributors.find((x) => x.id === extDist.dataset.extendDist);
-    if (d && can('canExtendExpiry')) {
+    if (d) {
       const base = daysUntilISO(d.expiryDate) > 0 ? d.expiryDate : todayISO();
       d.expiryDate = shiftDateISO(base, 30);
       if (d.status === 'suspended') d.status = 'active';
@@ -2082,26 +1833,6 @@ $('console-body').addEventListener('click', async (e) => {
     toast('App settings saved');
     return;
   }
-  if (e.target.id === 'btn-add-mod') { openModModal(); return; }
-  const copyM = e.target.closest('[data-copy-mcode]');
-  if (copyM) {
-    try { await navigator.clipboard.writeText(copyM.dataset.copyMcode); toast(`Copied ${copyM.dataset.copyMcode}`); }
-    catch (_e) { toast(`Code: ${copyM.dataset.copyMcode}`); }
-    return;
-  }
-  const editM = e.target.closest('[data-edit-mod]');
-  if (editM) { openModModal(editM.dataset.editMod); return; }
-  const togM = e.target.closest('[data-toggle-mod]');
-  if (togM) {
-    const m = platform.moderators.find((x) => x.id === togM.dataset.toggleMod);
-    if (m) {
-      m.status = m.status === 'active' ? 'paused' : 'active';
-      logPlatform('Moderator Status', m.name, m.status);
-      renderModerators($('console-body'));
-      toast(`${m.name}: ${m.status}`);
-    }
-    return;
-  }
   if (e.target.id === 'btn-export-meta') {
     const blob = new Blob([JSON.stringify(platform, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -2117,11 +1848,17 @@ $('form-modal-dist').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = $('m-dist-id').value;
   const inqId = $('m-dist-inq-id').value;
+  const existing = id ? platform.distributors.find((d) => d.id === id) : null;
   const name = $('m-dist-name').value.trim();
   const loginId = $('m-dist-login-id').value.trim().toLowerCase();
-  const password = $('m-dist-password').value.trim();
-  if (!name || !loginId || !password) return;
-  if (password.length < 6) {
+  const enteredPw = $('m-dist-password').value.trim();
+  const effectivePw = enteredPw || existing?.password || '';
+  if (!name || !loginId) return;
+  if (!existing?.ownerUid && effectivePw.length < 6) {
+    toast('Password must be at least 6 characters.');
+    return;
+  }
+  if (enteredPw && enteredPw.length < 6) {
     toast('Password must be at least 6 characters.');
     return;
   }
@@ -2134,8 +1871,9 @@ $('form-modal-dist').addEventListener('submit', async (e) => {
     city: $('m-dist-city').value.trim(),
     ownerName: $('m-dist-owner').value.trim() || 'Owner',
     ownerPhone: $('m-dist-phone').value.trim(),
+    ownerUid: existing?.ownerUid || '',
     loginId,
-    password,
+    password: effectivePw,
     plan: $('m-dist-plan').value,
     status: $('m-dist-status').value,
     maxWorkers: Math.max(1, parseInt($('m-dist-max').value, 10) || 5),
@@ -2146,14 +1884,17 @@ $('form-modal-dist').addEventListener('submit', async (e) => {
 
   // Provision real silent Firebase Email/Password Auth user on secondary app (Admin stays logged in!)
   let provisionedMsg = '';
-  if (isFirebaseReady()) {
+  if (isFirebaseReady() && (enteredPw || !existing?.ownerUid)) {
     try {
-      const prov = await provisionDistributorAuth(loginId, password);
+      const prov = await provisionDistributorAuth(loginId, effectivePw);
       if (prov?.uid) data.ownerUid = prov.uid;
-      if (prov?.created) provisionedMsg = ' (Firebase Auth account created!)';
-      else if (prov?.alreadyExists) provisionedMsg = ' (Existing Auth ID kept)';
+      if (prov?.created) provisionedMsg = ' • Auth Created ✓';
+      else if (prov?.alreadyExists) provisionedMsg = ' • Auth ID already existed';
     } catch (err) {
-      console.warn('Auth provisioning skipped:', err?.message);
+      const code = err?.code || err?.message || 'error';
+      console.warn('Auth provisioning error:', code);
+      toast(`Firebase Auth error: ${code} (check Email/Password enabled)`);
+      return;
     }
   }
 
@@ -2187,8 +1928,8 @@ $('form-modal-dist').addEventListener('submit', async (e) => {
   $('modal-dist').close();
   renderShell();
   if (cloudErr) toast(`Saved locally ONLY — Firebase error: ${cloudErr}`);
-  else if (savedCloud) toast(`Synced to Firebase! ID: ${data.loginId} | PW: ${data.password}${provisionedMsg}`);
-  else toast(`Saved locally! ID: ${data.loginId} | PW: ${data.password}`);
+  else if (savedCloud) toast(`Synced! ID: ${data.loginId}${data.password ? ` | PW: ${data.password}` : ''}${provisionedMsg}`);
+  else toast(`Saved locally! ID: ${data.loginId}`);
 });
 
 $('btn-m-dist-delete').addEventListener('click', () => {
@@ -2207,51 +1948,6 @@ $('btn-m-dist-delete').addEventListener('click', () => {
   $('modal-dist').close();
   renderShell();
   toast('Distributor deleted');
-});
-
-// Moderator Modal Submit/Delete
-$('btn-m-mod-regen').addEventListener('click', () => {
-  editingModCode = generateShortCode('MOD', 4);
-  $('m-mod-code-preview').textContent = editingModCode;
-});
-$('form-modal-mod').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const id = $('m-mod-id').value;
-  const name = $('m-mod-name').value.trim();
-  if (!name) return;
-  const perms = {};
-  document.querySelectorAll('#m-mod-perms [data-mperm]').forEach((chk) => {
-    perms[chk.dataset.mperm] = chk.checked;
-  });
-  const data = {
-    id: id || uid('mod'),
-    name,
-    email: $('m-mod-email').value.trim(),
-    status: $('m-mod-status').value,
-    code: editingModCode || generateShortCode('MOD', 4),
-    permissions: perms,
-    updatedAt: new Date().toISOString(),
-  };
-  const idx = platform.moderators.findIndex((m) => m.id === data.id);
-  const oldCode = idx >= 0 ? platform.moderators[idx].code : '';
-  if (idx >= 0) platform.moderators[idx] = { ...platform.moderators[idx], ...data };
-  else platform.moderators.push({ ...data, createdAt: new Date().toISOString() });
-  saveModerator(data, oldCode).catch(() => {});
-  logPlatform(idx >= 0 ? 'Updated Moderator' : 'Added Moderator', data.name, data.code);
-  $('modal-mod').close();
-  renderShell();
-  toast(`Saved ${data.name} (${data.code})`);
-});
-$('btn-m-mod-delete').addEventListener('click', () => {
-  const id = $('m-mod-id').value;
-  const m = platform.moderators.find((x) => x.id === id);
-  if (!m || !confirm(`Delete moderator "${m.name}"?`)) return;
-  platform.moderators = platform.moderators.filter((x) => x.id !== id);
-  deleteModeratorDoc(id, m.code).catch(() => {});
-  logPlatform('Deleted Moderator', m.name, m.code);
-  $('modal-mod').close();
-  renderShell();
-  toast('Moderator removed');
 });
 
 // Live cross-tab sync when mobile app preview (index.html) updates workers/activity!
